@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="data-version" content="2026-12-08">
+<title>Monitoring Gangguan ULP Pandeglang</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 16px; --cds-font-size-title: 26px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-lg: 22px;
+  --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-radius: 8px;
+  --color-bg: #f6f5f1; --color-panel: #ffffff; --color-fg: #1f1f1d; --color-fg-muted: #6b6a66;
+  --color-border-line: #e3e1da; --color-warn: #c2410c;
+  --cds-border: #d6d3ca; --cds-surface-popover: #ffffff; --cds-shadow-popover: 0 4px 14px rgba(0,0,0,.12);
+  --cds-text-secondary: #5f5e5a; --cds-chart-grid: #ecebe6; --cds-chart-axis: #b9b6ad;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --color-bg: #1c1c1b; --color-panel: #262624; --color-fg: #ecebe6; --color-fg-muted: #a3a29c;
+    --color-border-line: #3a3936; --color-warn: #fb923c;
+    --cds-border: #45443f; --cds-surface-popover: #2f2f2c; --cds-shadow-popover: 0 4px 14px rgba(0,0,0,.5);
+    --cds-text-secondary: #b8b7b1; --cds-chart-grid: #34332f; --cds-chart-axis: #5c5b56;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans);font-size:var(--cds-font-size-body)}
+body>.bts{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
+.dash-select{font:inherit;font-size:var(--cds-font-size-body);padding:6px 8px;min-width:170px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-panel);color:var(--color-fg)}
+.dash-select:disabled{opacity:.6}
+.dash-skeleton{color:transparent !important;background:linear-gradient(90deg,var(--color-border-line),transparent,var(--color-border-line));background-size:200% 100%;animation:dsk 1.2s infinite linear;border-radius:4px}
+@keyframes dsk{to{background-position:-200% 0}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="dash-lite.js?v=2026-12-08"></script>
+</head>
+<body>
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.bts{display:flex;flex-direction:column;gap:var(--cds-gap-lg);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.bts h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.bts h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
+.bts .sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:var(--cds-gap-xs) 0 0}
+.bts .lead{font-size:var(--cds-font-size-body);margin:var(--cds-gap-sm) 0 0;max-width:70ch;line-height:1.5}
+.bts .hint{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0 0 var(--cds-gap-sm)}
+.bts .filters{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:end}
+.bts .filters label{display:flex;flex-direction:column;gap:var(--cds-gap-xs);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.bts .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.bts .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--cds-gap-md)}
+.bts .tile .lbl{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.bts .tile .val{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin-top:var(--cds-gap-xs);white-space:nowrap}
+.bts .tile .note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:var(--cds-gap-xs)}
+.bts .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--cds-gap-md)}
+.bts .chart{position:relative;min-height:240px;width:100%}
+.bts .chart.tall{min-height:380px}
+.bts .chart svg{display:block;overflow:visible}
+.bts .chart text{font-size:var(--cds-font-size-caption);fill:var(--cds-text-secondary)}
+.bts .chart .tick line{stroke:var(--cds-chart-grid)}
+.bts .chart .domain{stroke:var(--cds-chart-axis)}
+.bts .chart .vlabel{fill:var(--color-fg);font-variant-numeric:tabular-nums}
+.bts .legend{display:flex;gap:var(--cds-gap-md);flex-wrap:wrap;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-bottom:var(--cds-gap-sm)}
+.bts .legend span{display:inline-flex;align-items:center;gap:6px}
+.bts .legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.bts .sw-az{background:var(--bts-c0)}.bts .sw-tp{background:var(--bts-c1)}
+.bts .tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:var(--cds-pad-sm);font-size:var(--cds-font-size-caption);white-space:nowrap;z-index:5;color:var(--color-fg)}
+.bts .tip .t{font-weight:var(--cds-font-weight-medium);margin-bottom:2px}
+.bts .tip .r{color:var(--cds-text-secondary);font-variant-numeric:tabular-nums}
+.bts .tblwrap{overflow-x:auto}
+.bts table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.bts th,.bts td{padding:6px 8px;border-bottom:1px solid var(--color-border-line);text-align:right;white-space:nowrap}
+.bts th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.bts th:first-child,.bts td:first-child,.bts th.l,.bts td.l{text-align:left}
+.bts td.hi{color:var(--color-warn)}
+.bts .bts-date{background-image:none;padding-right:8px;font:inherit;font-size:var(--cds-font-size-body)}
+.bts .btn-row{display:flex;gap:var(--cds-gap-xs);align-items:end}
+.bts .bts-btn{font:inherit;font-size:var(--cds-font-size-caption);padding:6px 10px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background-color:var(--color-panel);color:var(--color-fg);cursor:pointer}
+.bts .bts-btn:hover{border-color:var(--color-fg-muted)}
+.bts .chips{display:flex;flex-wrap:wrap;gap:var(--cds-gap-xs);align-items:center;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.bts .chips:empty{display:none}
+.bts .chip{font:inherit;font-size:var(--cds-font-size-caption);padding:4px 10px;border-radius:999px;border:1px solid var(--color-border-line);background-color:var(--color-panel);color:var(--color-fg);cursor:pointer}
+.bts .chip:hover{border-color:var(--color-fg-muted)}
+.bts .tblwrap.detail{max-height:560px;overflow:auto}
+.bts .tblwrap.detail thead th{position:sticky;top:0;background:var(--color-panel);z-index:1}
+.bts td.wrap{white-space:normal;min-width:260px;max-width:420px;text-align:left}
+.bts tbody.clickable tr{cursor:pointer}
+@media print{.bts .tblwrap.detail{max-height:none;overflow:visible}}
+.bts .msg{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);padding:var(--cds-pad-md) 0}
+.bts details{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.bts details summary{cursor:pointer;color:var(--color-fg)}
+.bts details li{margin:4px 0}
+.bts .tblwrap.sld{max-height:620px;overflow:auto}
+.bts table.sldt{border-collapse:separate;border-spacing:3px;width:auto}
+.bts table.sldt th{position:sticky;top:0;background:var(--color-panel);z-index:2;border-bottom:1px solid var(--color-border-line)}
+.bts table.sldt td,.bts table.sldt th{border-bottom:none;padding:5px 7px}
+.bts table.sldt .sticky{position:sticky;left:0;background:var(--color-panel);z-index:1}
+.bts table.sldt th.sticky{z-index:3}
+.bts table.sldt td.pen{min-width:130px;border-right:1px solid var(--color-border-line)}
+.bts table.sldt td.pen .sm{font-size:11px;color:var(--color-fg-muted);font-weight:400}
+.bts table.sldt td.num{font-weight:var(--cds-font-weight-medium)}
+.bts table.sldt td.seg{min-width:96px;max-width:150px;white-space:normal;text-align:left;border-radius:4px;vertical-align:top;line-height:1.25}
+.bts table.sldt td.seg .nm{font-size:11px}
+.bts table.sldt td.seg .n{font-weight:var(--cds-font-weight-medium);font-size:var(--cds-font-size-body);margin-top:2px}
+.bts table.sldt td.seg.cab .nm{font-style:italic}
+.bts table.sldt td.seg.kosong{background:transparent}
+.bts table.sldt td.seg[tabindex]:hover{outline:2px solid var(--color-fg)}
+@media print{.bts .tblwrap.sld{max-height:none;overflow:visible}.bts table.sldt td.seg{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+
+<div class="bts" id="top">
+  <header id="judul">
+    <h1>Monitoring Gangguan ULP Pandeglang</h1>
+    <p class="sub">Gangguan Permanen dan temporer (reclose) • ULP Pandeglang, UP3 Banten Selatan • data 1 Jan 2025 – 8 Des 2026 dari logsheet DCC UP2D Banten</p>
+    <p class="lead" id="ringkasan">Pada periode terpilih tercatat <b data-draw="s_total" data-source="kpi" data-field="total" data-row="0" class="dash-skeleton">—</b> gangguan: <b data-draw="s_az" data-source="kpi" data-field="all_zone" data-row="0" class="dash-skeleton">—</b> Permanen dan <b data-draw="s_tp" data-source="kpi" data-field="temporer" data-row="0" class="dash-skeleton">—</b> temporer. Penyulang terbanyak <b data-draw="s_peny" data-source="penyulang_top" data-field="penyulang" data-row="0" class="dash-skeleton">—</b>, dan penyebab utama <b data-draw="s_cause" data-source="penyebab" data-field="penyebab" data-row="0" class="dash-skeleton">—</b>.</p>
+  </header>
+
+  <div class="filters" id="filter">
+    <label>Dari tanggal
+      <input type="date" class="dash-select bts-date" id="f-dari" min="2025-01-01" max="2026-12-31" aria-label="Dari tanggal">
+    </label>
+    <label>Sampai tanggal
+      <input type="date" class="dash-select bts-date" id="f-sampai" min="2025-01-01" max="2026-12-31" aria-label="Sampai tanggal">
+    </label>
+    <div class="btn-row">
+      <button type="button" class="bts-btn" id="b-bulan-ini">1 Jan s.d. kemarin</button>
+      <button type="button" class="bts-btn" id="b-semua-tgl">Semua tanggal</button>
+    </div>
+    <label>Penyulang
+      <select class="dash-select" id="f-peny" data-draw="f_peny" data-source="penyulang_list" aria-label="Penyulang"></select>
+    </label>
+    <label>Section / segmen
+      <select class="dash-select" id="f-sec" data-draw="f_sec" data-source="section_list" aria-label="Section"></select>
+    </label>
+  </div>
+  <p class="hint" id="filter-hint">Klik batang di grafik mana pun (bulan, penyebab, durasi, auto reclose) atau baris di tabel penyulang / section untuk memfilter seluruh halaman dan membuka daftar detail event-nya.</p>
+  <div class="chips" id="filter-aktif" data-draw="aktif"></div>
+
+  <section class="tiles" id="kpi">
+    <div class="card tile" id="kpi-total"><div class="lbl">Total gangguan (Permanen + temporer)</div><div class="val dash-skeleton" data-draw="k_total" data-source="kpi" data-field="total" data-row="0">—</div><div class="note">temporer yang sudah dipindah ke sheet All Zone dihitung sekali</div></div>
+    <div class="card tile" id="kpi-az"><div class="lbl">Gangguan Permanen</div><div class="val dash-skeleton" data-draw="k_az" data-source="kpi" data-field="all_zone" data-row="0">—</div><div class="note"><span data-draw="k_az_lama" data-source="kpi" data-field="permanen_kurang_5_menit" data-row="0">—</span> di antaranya padam &lt; 5 menit</div></div>
+    <div class="card tile" id="kpi-tp"><div class="lbl">Gangguan temporer</div><div class="val dash-skeleton" data-draw="k_tp" data-source="kpi" data-field="temporer" data-row="0">—</div><div class="note">reclose berhasil <span data-draw="k_ar" data-source="kpi" data-field="reclose_berhasil_pct" data-row="0">—</span>%</div></div>
+    <div class="card tile" id="kpi-saidi"><div class="lbl">SAIDI Permanen (menit/plg)</div><div class="val dash-skeleton" data-draw="k_saidi" data-source="kpi" data-field="saidi_all_zone" data-row="0">—</div><div class="note">SAIFI <span data-draw="k_saifi" data-source="kpi" data-field="saifi_all_zone" data-row="0">—</span> kali/plg</div></div>
+    <div class="card tile" id="kpi-ens"><div class="lbl">ENS Permanen (Rp miliar)</div><div class="val dash-skeleton" data-draw="k_ens" data-source="kpi" data-field="ens_rp_miliar" data-row="0">—</div><div class="note"><span data-draw="k_ens_mwh" data-source="kpi" data-field="ens_mwh" data-row="0">—</span> MWh energi tak tersalur</div></div>
+    <div class="card tile" id="kpi-norc"><div class="lbl">Permanen tanpa remote control</div><div class="val dash-skeleton" data-draw="k_norc" data-source="kpi" data-field="no_rc_pct" data-row="0">—</div><div class="note">% event berstatus NO RC (penormalan manual)</div></div>
+  </section>
+
+  <section class="card" id="tren">
+    <h2>Tren bulanan gangguan</h2>
+    <p class="hint">Jumlah event per bulan. Sejak Juli 2026 event RC 1X / &lt;5 menit dicatat di sheet All Zone (permanen), sehingga temporer hanya berisi reclose.</p>
+    <div class="legend"><span><i class="sw-az"></i>Permanen</span><span><i class="sw-tp"></i>Temporer</span></div>
+    <div class="chart dash-skeleton" data-draw="c_bulanan" data-source="bulanan" role="img" aria-label="Grafik batang bertumpuk jumlah gangguan Permanen dan temporer per bulan"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" id="per-tahun">
+      <h2>Perbandingan per tahun</h2>
+      <p class="hint">Mengikuti filter penyulang dan section, tidak mengikuti filter tanggal maupun klik grafik penyebab / durasi / auto reclose. Data temporer 2025 tampaknya belum tercatat lengkap.</p>
+      <div class="tblwrap">
+        <table data-source="per_tahun" data-row-key="tahun">
+          <thead><tr><th data-field="tahun">Tahun</th><th data-field="all_zone">Permanen</th><th data-field="permanen_kurang_5_menit">Permanen &lt; 5 Menit</th><th data-field="temporer">Temporer</th><th data-field="total">Total</th><th data-field="saidi_all_zone">SAIDI Permanen</th><th data-field="ens_mwh">ENS (MWh)</th></tr></thead>
+          <tbody data-draw="t_tahun"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" id="penyebab-sec">
+    <h2>Penyebab gangguan (10 terbanyak)</h2>
+    <p class="hint">Kolom ANEV. "Belum diisi" = penyebab kosong di logsheet.</p>
+    <div class="legend"><span><i class="sw-az"></i>Permanen</span><span><i class="sw-tp"></i>Temporer</span></div>
+    <div class="chart tall dash-skeleton" data-draw="c_penyebab" data-source="penyebab" role="img" aria-label="Grafik batang 10 penyebab gangguan terbanyak"></div>
+  </section>
+
+  <section class="card" id="penyulang-sec">
+    <h2>Penyulang dengan gangguan terbanyak</h2>
+    <p class="hint">15 teratas. % temporer tinggi menandakan banyak gangguan sesaat (pohon, binatang, flashover); rendah menandakan gangguan yang lebih sering menjadi padam permanen.</p>
+    <div class="tblwrap">
+      <table data-source="penyulang_top" data-row-key="penyulang">
+        <thead><tr><th data-field="penyulang">Penyulang</th><th data-field="all_zone">Permanen</th><th data-field="temporer">Temporer</th><th data-field="total">Total</th><th data-field="pct_temporer">% temporer</th><th data-field="saidi_all_zone">SAIDI Permanen</th><th data-field="penyebab_utama" class="l">Penyebab utama</th></tr></thead>
+        <tbody data-draw="t_penyulang"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="section-sec">
+    <h2>Titik proteksi (section) paling sering trip</h2>
+    <p class="hint">12 teratas gabungan Permanen dan temporer; bila satu penyulang dipilih, semua section-nya ditampilkan. "Penyebab utama" = penyebab (ANEV) yang paling sering di section tersebut.</p>
+    <div class="tblwrap">
+      <table data-source="section_top" data-row-key="kunci">
+        <thead><tr><th data-field="section">Section</th><th data-field="penyulang" class="l">Penyulang</th><th data-field="all_zone">Permanen</th><th data-field="temporer">Temporer</th><th data-field="total">Total</th><th data-field="penyebab_utama" class="l">Penyebab utama</th><th data-field="jumlah_penyebab_utama">Kali</th></tr></thead>
+        <tbody data-draw="t_section"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="sld-sec">
+    <h2>Gangguan per segmen – SLD ULP Pandeglang</h2>
+    <p class="hint">Urutan segmen dari single line diagram ULP Pandeglang (Okt): jalur utama dari GI ke ujung, lalu peralatan di cabang (nama miring). Angka = total kali gangguan Permanen + temporer pada periode terpilih (mengikuti filter tanggal, penyulang, penyebab, durasi dan auto reclose). Warna dibandingkan dalam satu penyulang: merah = terbanyak, lalu oranye dan kuning, hijau = belum pernah gangguan. Arahkan kursor untuk rincian, klik sel untuk membuka daftar detailnya. "Tidak ada di SLD" = section di logsheet yang tidak ditemukan di diagram (tidak ikut pewarnaan).</p>
+    <div class="legend"><span><i style="background:#2f9e44"></i>0 kali</span><span><i style="background:linear-gradient(90deg,#ffe066,#ff922b,#e03131);width:60px"></i>sedikit → terbanyak dalam penyulang itu</span></div>
+    <div class="tblwrap sld">
+      <table class="sldt" data-source="sld_segmen"><tbody data-draw="t_sld"></tbody></table>
+    </div>
+  </section>
+
+  <section class="card" id="detail-sec">
+    <h2>Daftar detail gangguan</h2>
+    <p class="hint">Setiap event Permanen dan temporer sesuai filter, terbaru di atas. Menampilkan <b data-draw="d_shown" data-source="detail_jumlah" data-field="ditampilkan" data-row="0">—</b> dari <b data-draw="d_total" data-source="detail_jumlah" data-field="total" data-row="0">—</b> event; pilih penyulang / section untuk mempersempit. Durasi Permanen = durasi RCT, durasi temporer = RCT (menit).</p>
+    <div class="tblwrap detail">
+      <table data-source="detail" data-row-key="id">
+        <thead><tr><th data-field="tanggal">Tanggal</th><th data-field="jam" class="l">Jam</th><th data-field="jenis" class="l">Jenis</th><th data-field="penyulang" class="l">Penyulang</th><th data-field="section" class="l">Section</th><th data-field="proteksi" class="l">Proteksi</th><th data-field="relay" class="l">Relay</th><th data-field="durasi_menit">Durasi (mnt)</th><th data-field="status" class="l">Status / ket.</th><th data-field="penyebab" class="l">Penyebab</th><th data-field="uraian" class="l">Uraian / lokasi</th><th data-field="id" class="l">ID</th></tr></thead>
+        <tbody data-draw="t_detail"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" id="durasi-sec">
+      <h2>Durasi padam Permanen</h2>
+      <p class="hint">Jumlah event Permanen menurut durasi RCT (menit).</p>
+      <div class="chart dash-skeleton" data-draw="c_durasi" data-source="durasi" role="img" aria-label="Grafik batang jumlah event Permanen menurut durasi padam"></div>
+    </section>
+    <section class="card" id="ar-sec">
+      <h2>Kinerja auto reclose (temporer)</h2>
+      <p class="hint">Keterangan auto reclose pada event temporer.</p>
+      <div class="chart dash-skeleton" data-draw="c_ar" data-source="auto_reclose" role="img" aria-label="Grafik batang keterangan auto reclose pada gangguan temporer"></div>
+    </section>
+  </div>
+
+  <details id="catatan">
+    <summary>Catatan data dan definisi</summary>
+    <ul>
+      <li>Sumber: sheet REKAP ALL ZONE dan REKAP RECLOSETEMPORER, difilter untuk UP3 BTS / area Banten Selatan. Event dari sheet REKAP ALL ZONE disebut gangguan "Permanen" di dashboard ini.</li>
+      <li>Dashboard ini khusus ULP Pandeglang. Event dihitung bila di logsheet tercatat ULP Pandeglang, atau section-nya ada di SLD ULP Pandeglang (Okt) walaupun tercatat ULP lain (mis. CBO KRJ dan PMR Jampang di P. Mandalawangi tercatat ULP Labuan).</li>
+      <li>Section milik ULP lain selalu dikeluarkan. Malingping: PMR Pasir Pendeuy, PMR Pasir Durung, PMR Ciherang, SSO Sindang, SSO Kadumelati, SSO WUG. Rangkasbitung: SSO Santok, SSO Muara Dua, PMR Sawit, SSO Sajir, SSO Kadubana, PMR Parles. PMR Parles (ujung Parakan &amp; Melinjo) dan PMR Ciherang (ujung Selada) juga dihapus dari SLD.</li>
+      <li>Koreksi SLD: SSO Nakula ada di P. Bawang; SSO Canggoang di P. Kentang; PMR Ciinjuk dan SSO Koranji di P. Palkia (pertemuan dengan P. Wargun di PMR Sarabaya, posisi open); CBO KRJ = RMU Koramil Mandalawangi.</li>
+      <li>420 event temporer Jan–Jun 2026 berketerangan "PINDAH KE ALZONE 08072026" juga tercatat di sheet All Zone; di dashboard ini event tersebut hanya dihitung sebagai gangguan permanen.</li>
+      <li>Sejak Juli 2026 sheet temporer hanya berisi status RECLOSE; RC 1X dan &lt;5 menit masuk sheet All Zone (permanen). Kenaikan gangguan permanen 2026 sebagian karena perubahan ini.</li>
+      <li>Data temporer Sep–Des 2025 hanya 3–6 event per bulan, kemungkinan belum tercatat lengkap.</li>
+      <li>100 event temporer tidak memiliki tanggal; tidak ikut dihitung saat filter tanggal aktif (termasuk "Semua tanggal") dan tidak muncul di tren bulanan; event tersebut tetap ada di tabel Perbandingan per tahun bila tahunnya diketahui.</li>
+      <li>SAIDI dan SAIFI adalah jumlah nilai per event dari logsheet. ENS Rupiah hanya tersedia di sheet Permanen.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(function(){
+  const loc = d3.formatLocale({decimal:',', thousands:'.', grouping:[3], currency:['Rp','']});
+  const fmt = {int: loc.format(',d'), d1: loc.format(',.1f'), d2: loc.format(',.2f'), d3: loc.format(',.3f')};
+  const ok = (id) => dash.data(id).status === 'ok';
+  function placeholder(el, id){
+    const st = dash.data(id).status;
+    if (st === 'loading') return true;
+    el.classList.remove('dash-skeleton');
+    if (st !== 'ok'){ el.replaceChildren(); if (st === 'error'){ const p=document.createElement('div'); p.className='msg'; p.textContent='Data gagal dimuat.'; el.appendChild(p);} else el.textContent='—'; return true; }
+    return false;
+  }
+  function colors(){ return [dash.colors[0], dash.colors[1] || dash.colors[0]]; }
+  function setSwatches(){
+    document.querySelectorAll('.bts').forEach(r => { r.style.setProperty('--bts-c0', dash.colors[0]); r.style.setProperty('--bts-c1', dash.colors[1] || dash.colors[0]); });
+  }
+  function tipFor(el){
+    let t = el.querySelector(':scope > .tip');
+    if (!t){ t = document.createElement('div'); t.className='tip'; t.hidden = true; el.appendChild(t); }
+    return t;
+  }
+  function showTip(el, ev, title, lines){
+    const t = tipFor(el);
+    t.replaceChildren();
+    const h=document.createElement('div'); h.className='t'; h.textContent=title; t.appendChild(h);
+    lines.forEach(s=>{ const d=document.createElement('div'); d.className='r'; d.textContent=s; t.appendChild(d); });
+    t.hidden=false;
+    const b = el.getBoundingClientRect();
+    let x = ev.clientX - b.left + 12, y = ev.clientY - b.top + 12;
+    const w = t.offsetWidth, h2 = t.offsetHeight;
+    if (x + w > b.width) x = Math.max(0, ev.clientX - b.left - w - 12);
+    if (y + h2 > b.height) y = Math.max(0, ev.clientY - b.top - h2 - 12);
+    t.style.left = x+'px'; t.style.top = y+'px';
+  }
+  function hideTip(el){ const t=el.querySelector(':scope > .tip'); if (t) t.hidden=true; }
+  function measure(svg, texts){
+    const g = svg.append('g').attr('visibility','hidden');
+    let m = 0; texts.forEach(s => { const n = g.append('text').text(s).node(); m = Math.max(m, n.getComputedTextLength()); });
+    g.remove(); return m;
+  }
+  // horizontal stacked bars: rows [{label, values:[..]}], names of series
+  function stackH(el, rows, names, opts={}){
+    el.replaceChildren();
+    const W = Math.max(260, el.clientWidth), bar = opts.bar || 22, gap = 8;
+    const cs = opts.colors || colors();
+    const svg = d3.select(el).append('svg').attr('width', W);
+    const lw = Math.min(W*0.45, measure(svg, rows.map(r=>r.label)) + 10);
+    const totals = rows.map(r => d3.sum(r.values));
+    const vw = measure(svg, totals.map(fmt.int)) + 8;
+    const H = rows.length*(bar+gap);
+    svg.attr('height', H).attr('role','img').attr('aria-label', el.getAttribute('aria-label')||'');
+    const x = d3.scaleLinear().domain([0, d3.max(totals)||1]).range([0, Math.max(10, W - lw - vw)]);
+    const g = svg.selectAll('g.row').data(rows).join('g').attr('class','row').attr('transform',(d,i)=>`translate(0,${i*(bar+gap)})`);
+    g.append('text').attr('x', lw-8).attr('y', bar/2).attr('dy','0.35em').attr('text-anchor','end').text(d=>d.label);
+    g.each(function(d){
+      let acc = 0; const gg = d3.select(this);
+      d.values.forEach((v,i)=>{ gg.append('rect').attr('x', lw + x(acc)).attr('y',0).attr('height',bar).attr('width', Math.max(0,x(v))).style('fill', cs[i % cs.length]); acc += v; });
+      gg.append('text').attr('class','vlabel').attr('x', lw + x(acc) + 4).attr('y', bar/2).attr('dy','0.35em').text(fmt.int(acc));
+      gg.append('rect').attr('x',0).attr('y',-gap/2).attr('width',W).attr('height',bar+gap).style('fill','transparent')
+        .on('mousemove', (ev)=> showTip(el, ev, d.label, d.values.map((v,i)=>`${names[i]}: ${fmt.int(v)}`).concat(d.values.length>1?[`Total: ${fmt.int(acc)}`]:[])))
+        .on('mouseleave', ()=> hideTip(el))
+        .style('cursor', opts.onClick ? 'pointer' : null).on('click', () => { if (opts.onClick) { hideTip(el); opts.onClick(d); } });
+    });
+  }
+  // vertical stacked bars by month
+  function stackV(el, rows, names, opts={}){
+    el.replaceChildren();
+    const W = Math.max(260, el.clientWidth), H = 260, m = {t:10, r:6, b:36, l:0};
+    const cs = colors();
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H);
+    const totals = rows.map(r=>d3.sum(r.values));
+    const y = d3.scaleLinear().domain([0, d3.max(totals)||1]).nice().range([H-m.b, m.t]);
+    m.l = measure(svg, y.ticks(5).map(fmt.int)) + 10;
+    const x = d3.scaleBand().domain(rows.map(r=>r.key)).range([m.l, W-m.r]).padding(0.2);
+    svg.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-m.l-m.r)).tickFormat(fmt.int)).call(g=>g.select('.domain').remove()).call(g=>g.selectAll('.tick line').style('stroke','var(--cds-chart-grid)'));
+    const every = Math.max(1, Math.ceil(rows.length / Math.max(1, Math.floor((W-m.l)/46))));
+    const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const lab = k => { const [yy,mm]=k.split('-'); return `${bulan[+mm-1]} ${yy.slice(2)}`; };
+    svg.append('g').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).tickFormat((k,i)=> i%every===0 ? lab(k) : '').tickSizeOuter(0)).call(g=>g.select('.domain').style('stroke','var(--cds-chart-axis)'));
+    const g = svg.selectAll('g.col').data(rows).join('g').attr('class','col');
+    g.each(function(d){
+      let acc=0; const gg=d3.select(this);
+      d.values.forEach((v,i)=>{ gg.append('rect').attr('x',x(d.key)).attr('width',x.bandwidth()).attr('y',y(acc+v)).attr('height',Math.max(0,y(acc)-y(acc+v))).style('fill',cs[i]); acc+=v; });
+      gg.append('rect').attr('x',x(d.key)-x.step()*x.paddingInner()/2).attr('width',x.step()).attr('y',m.t).attr('height',H-m.b-m.t).style('fill','transparent')
+        .on('mousemove',(ev)=>showTip(el, ev, lab(d.key).replace(/ (\d\d)$/,' 20$1'), d.values.map((v,i)=>`${names[i]}: ${fmt.int(v)}`).concat([`Total: ${fmt.int(acc)}`])))
+        .on('mouseleave',()=>hideTip(el))
+        .style('cursor', opts.onClick ? 'pointer' : null).on('click', () => { if (opts.onClick) { hideTip(el); opts.onClick(d); } });
+    });
+  }
+  window.btsUI = {fmt, ok, placeholder, stackH, stackV, setSwatches};
+})();
+</script>
+
+<script>
+// Default date range: 1 January of the current year up to yesterday (reader's local date).
+window.btsDefaultDates = function(){
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const now = new Date();
+  const kemarin = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const awal = new Date(kemarin.getFullYear(), 0, 1); // on 1 January, use last year so the range is never empty
+  return {dari: iso(awal), sampai: iso(kemarin)};
+};
+(function(){ const p = dash.params(); if (!p.dari && !p.sampai) dash.setParams(window.btsDefaultDates()); })();
+// Duration group of a Permanen event (RCT minutes) — same groups as the "Durasi padam" chart.
+window.btsDurasi = function(v){
+  if (v === '' || v == null) return '';
+  const d = +v;
+  return d <= 5 ? '≤5 menit' : d <= 30 ? '5–30 menit' : d <= 60 ? '30–60 menit' : d <= 120 ? '1–2 jam' : d <= 240 ? '2–4 jam' : '>4 jam';
+};
+// Dashboard ini khusus ULP Pandeglang. Section milik ULP lain (koreksi pengguna) selalu dikeluarkan.
+window.btsLuar = ['PASIRPENDEUY', 'PASIRDURUNG', 'SINDANG', 'KADUMELATI', 'SSOKADUMELATI', 'WUG', 'CIHERANG', // milik ULP Malingping
+  'SANTOK', 'MUARADUA', 'SAWIT', 'SAJIR', 'KADUBANA', 'PARLES']; // milik ULP Rangkasbitung
+// Section yang menurut SLD ada di penyulang lain dari yang tercatat di logsheet.
+window.btsPindah = {NAKULA: 'BAWANG', CANGGOANG: 'KENTANG', CIINJUK: 'PALKIA', KORANJI: 'PALKIA'};
+// Apakah section ini peralatan di SLD ULP Pandeglang pada penyulang tsb (nama sama atau diawali nama peralatan).
+window.btsDiSLD = function(peny, sec){
+  const K = window.btsSegKey, s = (window.btsSLD || []).find(x => x.p === peny); if (!s || !K) return false;
+  const k = K(sec); if (!k) return false;
+  return s.g.some(g => { const gk = K(g[1]); return gk === k || (gk.length >= 3 && k.startsWith(gk)) || (/\b(GH|CBO)\b/i.test(sec) && ['GH', 'RMU', 'Gardu'].includes(g[0]) && gk.length >= 4 && k.includes(gk)); });
+};
+// Event masuk ULP Pandeglang bila tercatat ULP Pandeglang atau section-nya ada di SLD Pandeglang; kecuali section milik ULP lain.
+window.btsPdgMemo = new Map();
+window.btsPdg = function(r){
+  const key = r.ulp + '|' + r.penyulang + '|' + r.section;
+  if (window.btsPdgMemo.has(key)) return window.btsPdgMemo.get(key);
+  const K = window.btsSegKey, k = K ? K(r.section || '') : '';
+  let v;
+  if (window.btsLuar.includes(k)) v = false;
+  else if (r.ulp === 'PANDEGLANG') v = true;
+  else v = window.btsDiSLD(window.btsPindah[k] || r.penyulang, r.section || '');
+  window.btsPdgMemo.set(key, v); return v;
+};
+// A click on a chart bar sets a filter and jumps to the event list.
+window.btsGo = function(params){
+  dash.setParams(params);
+  document.querySelectorAll('#detail-sec').forEach(s => s.scrollIntoView({block: 'start'}));
+};
+// Filter rows by the page's Tahun / ULP choice — shared rule used by each calculation below.
+dash.calc('kpi', {
+  title: 'Ringkasan angka utama',
+  description: 'Jumlah event, SAIDI/SAIFI, ENS dan persentase dari kedua sheet, hanya ULP Pandeglang, sesuai filter. Temporer yang dipindah ke Permanen tidak dihitung ulang.',
+  inputs: ['az', 'tp'],
+  fn: (az, tp) => {
+    const p = dash.params(); const f = r => window.btsPdg(r) && (!p.penyulang || r.penyulang === p.penyulang) && (!p.section || r.section === p.section) && (!p.dari || (r.tanggal && r.tanggal >= p.dari)) && (!p.sampai || (r.tanggal && r.tanggal <= p.sampai)) && (!p.penyebab || (r.penyebab || 'Belum diisi') === p.penyebab) && (!p.durasi || ('durasi_menit' in r && window.btsDurasi(r.durasi_menit) === p.durasi)) && (!p.ket_ar || ('ket_ar' in r && (r.ket_ar || 'Tidak diisi') === p.ket_ar));
+    const A = az.filter(f), T = tp.filter(r => f(r) && r.dobel_all_zone !== 'YA');
+    const sum = (rows, k) => rows.reduce((s, r) => s + (+r[k] || 0), 0);
+    const arKnown = T.filter(r => r.ket_ar);
+    const rcKnown = A.filter(r => r.ket_rc);
+    return [{
+      all_zone: A.length, temporer: T.length, total: A.length + T.length,
+      permanen_kurang_5_menit: A.filter(r => r.durasi_menit !== '' && +r.durasi_menit < 5).length,
+      saidi_all_zone: +sum(A, 'saidi').toFixed(2), saifi_all_zone: +sum(A, 'saifi').toFixed(2),
+      ens_mwh: +(sum(A, 'ens_kwh') / 1000).toFixed(0), ens_rp_miliar: +(sum(A, 'ens_rp') / 1e9).toFixed(2),
+      reclose_berhasil_pct: arKnown.length ? +(100 * arKnown.filter(r => r.ket_ar === 'RECLOSE BERHASIL').length / arKnown.length).toFixed(0) : null,
+      no_rc_pct: rcKnown.length ? +(100 * rcKnown.filter(r => r.ket_rc === 'NO RC').length / rcKnown.length).toFixed(0) : null
+    }];
+  }
+});
+
+dash.calc('per_tahun', {
+  title: 'Rekap per tahun',
+  description: 'Jumlah event dan SAIDI/ENS Permanen per tahun, sesuai filter ULP saja.',
+  inputs: ['az', 'tp'],
+  fn: (az, tp) => {
+    const p = dash.params(); const fu = r => window.btsPdg(r) && (!p.penyulang || r.penyulang === p.penyulang) && (!p.section || r.section === p.section);
+    return ['2025', '2026'].map(y => {
+      const A = az.filter(r => fu(r) && r.tahun === y), T = tp.filter(r => fu(r) && r.tahun === y && r.dobel_all_zone !== 'YA');
+      const sum = (rows, k) => rows.reduce((s, r) => s + (+r[k] || 0), 0);
+      return {tahun: y, all_zone: A.length, permanen_kurang_5_menit: A.filter(r => r.durasi_menit !== '' && +r.durasi_menit < 5).length, temporer: T.length, total: A.length + T.length,
+        saidi_all_zone: +sum(A, 'saidi').toFixed(2), ens_mwh: +(sum(A, 'ens_kwh') / 1000).toFixed(0)};
+    });
+  }
+});
+
+dash.calc('bulanan', {
+  title: 'Gangguan per bulan',
+  description: 'Jumlah event Permanen dan temporer per bulan kejadian, sesuai filter.',
+  inputs: ['az', 'tp'],
+  fn: (az, tp) => {
+    const p = dash.params(); const f = r => window.btsPdg(r) && (!p.penyulang || r.penyulang === p.penyulang) && (!p.section || r.section === p.section) && (!p.dari || (r.tanggal && r.tanggal >= p.dari)) && (!p.sampai || (r.tanggal && r.tanggal <= p.sampai)) && (!p.penyebab || (r.penyebab || 'Belum diisi') === p.penyebab) && (!p.durasi || ('durasi_menit' in r && window.btsDurasi(r.durasi_menit) === p.durasi)) && (!p.ket_ar || ('ket_ar' in r && (r.ket_ar || 'Tidak diisi') === p.ket_ar)) && r.bulan;
+    const m = new Map(); const get = k => { if (!m.has(k)) m.set(k, {bulan: k, all_zone: 0, temporer: 0, total: 0}); return m.get(k); };
+    az.filter(f).forEach(r => { const o = get(r.bulan); o.all_zone++; o.total++; });
+    tp.filter(r => f(r) && r.dobel_all_zone !== 'YA').forEach(r => { const o = get(r.bulan); o.temporer++; o.total++; });
+    return [...m.values()].sort((a, b) => a.bulan < b.bulan ? -1 : 1);
+  }
+});
+
+dash.calc('penyebab', {
+  title: 'Penyebab gangguan',
+  description: '10 penyebab (ANEV) dengan jumlah event terbanyak, Permanen dan temporer, sesuai filter.',
+  inputs: ['az', 'tp'],
+  fn: (az, tp) => {
+    const p = dash.params(); const f = r => window.btsPdg(r) && (!p.penyulang || r.penyulang === p.penyulang) && (!p.section || r.section === p.section) && (!p.dari || (r.tanggal && r.tanggal >= p.dari)) && (!p.sampai || (r.tanggal && r.tanggal <= p.sampai)) && (!p.penyebab || (r.penyebab || 'Belum diisi') === p.penyebab) && (!p.durasi || ('durasi_menit' in r && window.btsDurasi(r.durasi_menit) === p.durasi)) && (!p.ket_ar || ('ket_ar' in r && (r.ket_ar || 'Tidak diisi') === p.ket_ar));
+    const m = new Map(); const get = k => { if (!m.has(k)) m.set(k, {penyebab: k, all_zone: 0, temporer: 0, total: 0}); return m.get(k); };
+    az.filter(f).forEach(r => { const o = get(r.penyebab || 'Belum diisi'); o.all_zone++; o.total++; });
+    tp.filter(r => f(r) && r.dobel_all_zone !== 'YA').forEach(r => { const o = get(r.penyebab || 'Belum diisi'); o.temporer++; o.total++; });
+    return [...m.values()].sort((a, b) => b.total - a.total).slice(0, 10);
+  }
+});
+
+dash.calc('penyulang_top', {
+  title: 'Penyulang dengan gangguan terbanyak',
+  description: '15 penyulang dengan total event terbanyak, porsi temporer, SAIDI Permanen dan penyebab paling sering, sesuai filter.',
+  inputs: ['az', 'tp'],
+  fn: (az, tp) => {
+    const p = dash.params(); const f = r => window.btsPdg(r) && (!p.penyulang || r.penyulang === p.penyulang) && (!p.section || r.section === p.section) && (!p.dari || (r.tanggal && r.tanggal >= p.dari)) && (!p.sampai || (r.tanggal && r.tanggal <= p.sampai)) && (!p.penyebab || (r.penyebab || 'Belum diisi') === p.penyebab) && (!p.durasi || ('durasi_menit' in r && window.btsDurasi(r.durasi_menit) === p.durasi)) && (!p.ket_ar || ('ket_ar' in r && (r.ket_ar || 'Tidak diisi') === p.ket_ar));
+    const m = new Map();
+    const get = k => { if (!m.has(k)) m.set(k, {penyulang: k, ulpN: {}, causes: {}, all_zone: 0, temporer: 0, total: 0, saidi: 0}); return m.get(k); };
+    const add = (r, kind) => { const o = get(r.penyulang); o[kind]++; o.total++; o.ulpN[r.ulp] = (o.ulpN[r.ulp] || 0) + 1;
+      if (r.penyebab && r.penyebab !== 'Belum diisi') o.causes[r.penyebab] = (o.causes[r.penyebab] || 0) + 1; if (kind === 'all_zone') o.saidi += (+r.saidi || 0); };
+    az.filter(f).forEach(r => add(r, 'all_zone'));
+    tp.filter(r => f(r) && r.dobel_all_zone !== 'YA').forEach(r => add(r, 'temporer'));
+    const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+    return [...m.values()].sort((a, b) => b.total - a.total).slice(0, 15).map(o => ({
+      penyulang: o.penyulang, ulp: Object.entries(o.ulpN).sort((a, b) => b[1] - a[1]).map(e => e[0]).join(' / '), all_zone: o.all_zone, temporer: o.temporer, total: o.total,
+      pct_temporer: Math.round(100 * o.temporer / o.total), saidi_all_zone: +o.saidi.toFixed(2), penyebab_utama: top(o.causes)}));
+  }
+});
+
+dash.calc('section_top', {
+  title: 'Section paling sering trip',
+  description: '12 kombinasi penyulang + section dengan event terbanyak (Permanen + temporer), sesuai filter.',
+  inputs: ['az', 'tp'],
+  fn: (az, tp) => {
+    const p = dash.params(); const f = r => window.btsPdg(r) && (!p.penyulang || r.penyulang === p.penyulang) && (!p.section || r.section === p.section) && (!p.dari || (r.tanggal && r.tanggal >= p.dari)) && (!p.sampai || (r.tanggal && r.tanggal <= p.sampai)) && (!p.penyebab || (r.penyebab || 'Belum diisi') === p.penyebab) && (!p.durasi || ('durasi_menit' in r && window.btsDurasi(r.durasi_menit) === p.durasi)) && (!p.ket_ar || ('ket_ar' in r && (r.ket_ar || 'Tidak diisi') === p.ket_ar)) && r.section;
+    const m = new Map();
+    const get = r => { const k = r.penyulang + ' / ' + r.section; if (!m.has(k)) m.set(k, {kunci: k, section: r.section, penyulang: r.penyulang, all_zone: 0, temporer: 0, total: 0, causes: {}}); return m.get(k); };
+    const add = (r, kind) => { const o = get(r); o[kind]++; o.total++; if (r.penyebab && r.penyebab !== 'Belum diisi') o.causes[r.penyebab] = (o.causes[r.penyebab] || 0) + 1; };
+    az.filter(f).forEach(r => add(r, 'all_zone'));
+    tp.filter(r => f(r) && r.dobel_all_zone !== 'YA').forEach(r => add(r, 'temporer'));
+    const n = p.penyulang ? 40 : 12;
+    return [...m.values()].sort((a, b) => b.total - a.total).slice(0, n).map(o => {
+      const c = Object.entries(o.causes).sort((a, b) => b[1] - a[1])[0];
+      return {kunci: o.kunci, section: o.section, penyulang: o.penyulang, all_zone: o.all_zone, temporer: o.temporer, total: o.total,
+        penyebab_utama: c ? c[0] : '-', jumlah_penyebab_utama: c ? c[1] : 0};
+    });
+  }
+});
+
+dash.calc('penyulang_list', {
+  title: 'Daftar penyulang',
+  description: 'Nama penyulang yang punya event di kedua sheet, sesuai filter ULP, untuk pilihan filter.',
+  inputs: ['az', 'tp'],
+  fn: (az, tp) => {
+    const p = dash.params(); const s = new Set();
+    az.concat(tp).forEach(r => { if (r.penyulang && window.btsPdg(r)) s.add(r.penyulang); });
+    return [...s].sort().map(penyulang => ({penyulang}));
+  }
+});
+
+dash.calc('section_list', {
+  title: 'Daftar section',
+  description: 'Section (segmen) yang punya event pada penyulang terpilih, untuk pilihan filter. Kosong bila belum memilih penyulang.',
+  inputs: ['az', 'tp'],
+  fn: (az, tp) => {
+    const p = dash.params(); if (!p.penyulang) return [];
+    const s = new Set();
+    az.concat(tp).forEach(r => { if (r.section && r.penyulang === p.penyulang && window.btsPdg(r)) s.add(r.section); });
+    return [...s].sort().map(section => ({section}));
+  }
+});
+
+dash.calc('detail', {
+  title: 'Daftar detail gangguan',
+  description: 'Event Permanen dan temporer (tanpa event temporer yang dipindah ke Permanen) sesuai filter, terbaru di atas, maksimal 500 baris.',
+  inputs: ['az', 'tp'],
+  fn: (az, tp) => {
+    const p = dash.params(); const f = r => window.btsPdg(r) && (!p.penyulang || r.penyulang === p.penyulang) && (!p.section || r.section === p.section) && (!p.dari || (r.tanggal && r.tanggal >= p.dari)) && (!p.sampai || (r.tanggal && r.tanggal <= p.sampai)) && (!p.penyebab || (r.penyebab || 'Belum diisi') === p.penyebab) && (!p.durasi || ('durasi_menit' in r && window.btsDurasi(r.durasi_menit) === p.durasi)) && (!p.ket_ar || ('ket_ar' in r && (r.ket_ar || 'Tidak diisi') === p.ket_ar));
+    const A = az.filter(f).map(r => ({id: r.id, tanggal: r.tanggal, jam: r.jam, jenis: 'Permanen', ulp: r.ulp, penyulang: r.penyulang, section: r.section, proteksi: r.proteksi, relay: r.relay,
+      durasi_menit: r.durasi_menit === '' ? null : +r.durasi_menit, status: r.ket_rc, penyebab: r.penyebab, uraian: [r.uraian, r.lokasi].filter(Boolean).join(' — ')}));
+    const T = tp.filter(r => f(r) && r.dobel_all_zone !== 'YA').map(r => ({id: r.id, tanggal: r.tanggal, jam: r.jam, jenis: 'Temporer', ulp: r.ulp, penyulang: r.penyulang, section: r.section, proteksi: r.proteksi, relay: r.relay,
+      durasi_menit: r.rct_menit === '' ? null : +r.rct_menit, status: [r.status, r.ket_ar].filter(Boolean).join(' / '), penyebab: r.penyebab, uraian: r.uraian}));
+    const key = r => r.tanggal ? r.tanggal + ' ' + (r.jam || '') : '0000';
+    return A.concat(T).sort((a, b) => key(b).localeCompare(key(a))).slice(0, 500);
+  }
+});
+
+dash.calc('detail_jumlah', {
+  title: 'Jumlah event di daftar detail',
+  description: 'Berapa event yang cocok dengan filter dan berapa yang ditampilkan (maksimal 500).',
+  inputs: ['az', 'tp'],
+  fn: (az, tp) => {
+    const p = dash.params(); const f = r => window.btsPdg(r) && (!p.penyulang || r.penyulang === p.penyulang) && (!p.section || r.section === p.section) && (!p.dari || (r.tanggal && r.tanggal >= p.dari)) && (!p.sampai || (r.tanggal && r.tanggal <= p.sampai)) && (!p.penyebab || (r.penyebab || 'Belum diisi') === p.penyebab) && (!p.durasi || ('durasi_menit' in r && window.btsDurasi(r.durasi_menit) === p.durasi)) && (!p.ket_ar || ('ket_ar' in r && (r.ket_ar || 'Tidak diisi') === p.ket_ar));
+    const total = az.filter(f).length + tp.filter(r => f(r) && r.dobel_all_zone !== 'YA').length;
+    return [{ditampilkan: Math.min(500, total), total}];
+  }
+});
+
+dash.calc('durasi', {
+  title: 'Durasi padam Permanen',
+  description: 'Jumlah event Permanen per kelompok durasi RCT (menit), sesuai filter.',
+  inputs: ['az'],
+  fn: (az) => {
+    const p = dash.params(); const f = r => window.btsPdg(r) && (!p.penyulang || r.penyulang === p.penyulang) && (!p.section || r.section === p.section) && (!p.dari || (r.tanggal && r.tanggal >= p.dari)) && (!p.sampai || (r.tanggal && r.tanggal <= p.sampai)) && (!p.penyebab || (r.penyebab || 'Belum diisi') === p.penyebab) && (!p.durasi || ('durasi_menit' in r && window.btsDurasi(r.durasi_menit) === p.durasi)) && (!p.ket_ar || ('ket_ar' in r && (r.ket_ar || 'Tidak diisi') === p.ket_ar));
+    const bins = [['≤5 menit', 0, 5], ['5–30 menit', 5, 30], ['30–60 menit', 30, 60], ['1–2 jam', 60, 120], ['2–4 jam', 120, 240], ['>4 jam', 240, Infinity]];
+    const A = az.filter(f);
+    return bins.map(([kelompok, lo, hi]) => ({kelompok, jumlah: A.filter(r => { const d = +r.durasi_menit; return lo === 0 ? d <= hi : d > lo && d <= hi; }).length}));
+  }
+});
+
+dash.calc('auto_reclose', {
+  title: 'Keterangan auto reclose',
+  description: 'Jumlah event temporer per keterangan auto reclose, sesuai filter. Kosong = "Tidak diisi".',
+  inputs: ['tp'],
+  fn: (tp) => {
+    const p = dash.params(); const f = r => window.btsPdg(r) && (!p.penyulang || r.penyulang === p.penyulang) && (!p.section || r.section === p.section) && (!p.dari || (r.tanggal && r.tanggal >= p.dari)) && (!p.sampai || (r.tanggal && r.tanggal <= p.sampai)) && (!p.penyebab || (r.penyebab || 'Belum diisi') === p.penyebab) && (!p.durasi || ('durasi_menit' in r && window.btsDurasi(r.durasi_menit) === p.durasi)) && (!p.ket_ar || ('ket_ar' in r && (r.ket_ar || 'Tidak diisi') === p.ket_ar)) && r.dobel_all_zone !== 'YA';
+    const m = {}; tp.filter(f).forEach(r => { const k = r.ket_ar || 'Tidak diisi'; m[k] = (m[k] || 0) + 1; });
+    return Object.entries(m).map(([keterangan, jumlah]) => ({keterangan, jumlah})).sort((a, b) => b.jumlah - a.jumlah);
+  }
+});
+</script>
+
+<script>
+(function(){
+  const U = window.btsUI, F = U.fmt;
+  U.setSwatches();
+  // filters: choices fixed in the HTML; page only listens and sets value
+  const p0 = dash.params();
+  if (p0.tahun || p0.ulp) dash.setParams({tahun: null, ulp: null}); // year and ULP filters were removed; clear any old choice
+  // date range: take only a complete, valid date; show the date in use again on blur
+  const showDates = () => { const p = dash.params();
+    document.querySelectorAll('#f-dari').forEach(i => { if (document.activeElement !== i) i.value = p.dari || ''; });
+    document.querySelectorAll('#f-sampai').forEach(i => { if (document.activeElement !== i) i.value = p.sampai || ''; }); };
+  // active filters as removable chips
+  dash.draw('aktif', box => {
+    const p = dash.params();
+    const names = [['penyulang', 'Penyulang'], ['section', 'Section'], ['penyebab', 'Penyebab'], ['durasi', 'Durasi (Permanen saja)'], ['ket_ar', 'Auto reclose (Temporer saja)']];
+    const on = names.filter(([k]) => p[k]);
+    if (!on.length) { box.replaceChildren(); return; }
+    const lbl = document.createElement('span'); lbl.textContent = 'Filter aktif:';
+    const chips = on.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip';
+      b.textContent = `${n}: ${p[k]} ✕`; b.setAttribute('aria-label', `Hapus filter ${n}`);
+      b.onclick = () => dash.setParams(k === 'penyulang' ? {penyulang: null, section: null} : {[k]: null}); return b; });
+    const all = document.createElement('button'); all.type = 'button'; all.className = 'chip'; all.textContent = 'Hapus semua';
+    all.onclick = () => dash.setParams({ulp: null, penyulang: null, section: null, penyebab: null, durasi: null, ket_ar: null});
+    box.replaceChildren(lbl, ...chips, all);
+  });
+  showDates();
+  [['#f-dari', 'dari'], ['#f-sampai', 'sampai']].forEach(([sel, key]) => document.querySelectorAll(sel).forEach(i => {
+    i.addEventListener('change', () => { if (i.value && i.validity.valid) dash.setParams({[key]: i.value}); });
+    i.addEventListener('blur', showDates);
+  }));
+  document.querySelectorAll('#b-bulan-ini').forEach(b => b.addEventListener('click', () => { dash.setParams(window.btsDefaultDates()); setTimeout(showDates); }));
+  document.querySelectorAll('#b-semua-tgl').forEach(b => b.addEventListener('click', () => { dash.setParams({dari: '2025-01-01', sampai: '2026-12-31'}); setTimeout(showDates); }));
+  dash.onData(showDates);
+  dash.draw('f_peny', sel => {
+    const d = dash.data('penyulang_list');
+    const list = d.status === 'ok' ? d.data : [];
+    const cur = dash.params().penyulang || '';
+    const names = list.map(r => r.penyulang);
+    if (cur && !names.includes(cur)) names.unshift(cur);
+    sel.replaceChildren(new Option('Semua penyulang', ''), ...names.map(n => new Option(n, n)));
+    sel.value = cur;
+    sel.onchange = () => dash.setParams({penyulang: sel.value || null, section: null});
+  });
+  dash.draw('f_sec', sel => {
+    const d = dash.data('section_list');
+    const p = dash.params();
+    const names = (d.status === 'ok' ? d.data : []).map(r => r.section);
+    const cur = p.section || '';
+    if (cur && !names.includes(cur)) names.unshift(cur);
+    sel.replaceChildren(new Option(p.penyulang ? 'Semua section' : 'Pilih penyulang dulu', ''), ...names.map(n => new Option(n, n)));
+    sel.value = cur;
+    sel.disabled = !p.penyulang && !cur;
+    sel.onchange = () => dash.setParams({section: sel.value || null});
+  });
+
+  const one = (name, id, field, f) => dash.draw(name, el => {
+    const d = dash.data(id); if (d.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    const row = d.status === 'ok' && d.data && d.data[0];
+    el.textContent = row && row[field] != null ? f(row[field]) : '—';
+  });
+  const title = s => String(s).toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  one('s_total','kpi','total',F.int); one('s_az','kpi','all_zone',F.int); one('s_tp','kpi','temporer',F.int);
+  one('s_peny','penyulang_top','penyulang',title); one('s_cause','penyebab','penyebab',s=>String(s).toLowerCase());
+  one('k_total','kpi','total',F.int); one('k_az','kpi','all_zone',F.int); one('k_az_lama','kpi','permanen_kurang_5_menit',F.int);
+  one('k_tp','kpi','temporer',F.int); one('k_ar','kpi','reclose_berhasil_pct',F.int);
+  one('k_saidi','kpi','saidi_all_zone',F.d2); one('k_saifi','kpi','saifi_all_zone',F.d2);
+  one('k_ens','kpi','ens_rp_miliar',F.d2); one('k_ens_mwh','kpi','ens_mwh',F.int);
+  one('k_norc','kpi','no_rc_pct',v=>F.int(v)+'%');
+
+  dash.draw('c_bulanan', el => { if (U.placeholder(el,'bulanan')) return; const rows = dash.data('bulanan').data;
+    if (!rows.length){ el.textContent='Tidak ada data untuk filter ini.'; return; }
+    U.stackV(el, rows.map(r=>({key:r.bulan, values:[r.all_zone, r.temporer]})), ['Permanen','Temporer'], {onClick: d => {
+      const [y, m] = d.key.split('-').map(Number); const last = new Date(y, m, 0).getDate();
+      window.btsGo({dari: `${d.key}-01`, sampai: `${d.key}-${String(last).padStart(2, '0')}`}); }}); });
+  dash.draw('c_penyebab', el => { if (U.placeholder(el,'penyebab')) return;
+    U.stackH(el, dash.data('penyebab').data.map(r=>({key:r.penyebab, label:r.penyebab, values:[r.all_zone, r.temporer]})), ['Permanen','Temporer'], {onClick: d => window.btsGo({penyebab: d.key})}); });
+  dash.draw('c_durasi', el => { if (U.placeholder(el,'durasi')) return;
+    U.stackH(el, dash.data('durasi').data.map(r=>({key:r.kelompok, label:r.kelompok, values:[r.jumlah]})), ['Event Permanen'], {colors:[dash.colors[0]], onClick: d => window.btsGo({durasi: d.key, ket_ar: null})}); });
+  dash.draw('c_ar', el => { if (U.placeholder(el,'auto_reclose')) return;
+    U.stackH(el, dash.data('auto_reclose').data.map(r=>({key:r.keterangan, label:r.keterangan, values:[r.jumlah]})), ['Event temporer'], {colors:[dash.colors[1]||dash.colors[0]], onClick: d => window.btsGo({ket_ar: d.key, durasi: null})}); });
+
+  function table(name, id, key, cols){
+    dash.draw(name, tb => {
+      const d = dash.data(id);
+      if (d.status !== 'ok'){ tb.replaceChildren(); if (d.status==='error'){ const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=cols.length; td.className='l'; td.textContent='Data gagal dimuat.'; tr.appendChild(td); tb.appendChild(tr);} return; }
+      tb.replaceChildren(...d.data.map(r => { const tr = document.createElement('tr'); tr.dataset.key = encodeURIComponent(String(r[key]));
+        cols.forEach(([k, f, cls]) => { const td = document.createElement('td'); td.textContent = f ? f(r[k], r) : r[k]; if (cls) td.className = typeof cls === 'function' ? cls(r) : cls; tr.appendChild(td); });
+        return tr; }));
+    });
+  }
+  table('t_tahun','per_tahun','tahun',[['tahun'],['all_zone',F.int],['permanen_kurang_5_menit',F.int],['temporer',F.int],['total',F.int],['saidi_all_zone',F.d2],['ens_mwh',F.int]]);
+  table('t_penyulang','penyulang_top','penyulang',[['penyulang'],['all_zone',F.int],['temporer',F.int],['total',F.int],['pct_temporer',v=>v+'%',r=>r.pct_temporer>=55?'hi':''],['saidi_all_zone',F.d2],['penyebab_utama',null,'l']]);
+  table('t_section','section_top','kunci',[['section'],['penyulang',null,'l'],['all_zone',F.int],['temporer',F.int],['total',F.int],['penyebab_utama',null,'l'],['jumlah_penyebab_utama',F.int]]);
+  one('d_shown','detail_jumlah','ditampilkan',F.int); one('d_total','detail_jumlah','total',F.int);
+  table('t_detail','detail','id',[['tanggal',v=>v||'-'],['jam',v=>v||'-','l'],['jenis',null,'l'],['penyulang',null,'l'],['section',null,'l'],['proteksi',null,'l'],['relay',v=>v||'-','l'],
+    ['durasi_menit',v=>v==null?'-':F.d1(v)],['status',v=>v||'-','l'],['penyebab',null,'l'],['uraian',v=>v||'-','wrap'],['id',null,'l']]);
+  // click a section row to filter the whole page to that penyulang + section
+  document.querySelectorAll('tbody[data-draw="t_section"]').forEach(tb => {
+    tb.classList.add('clickable');
+    tb.addEventListener('click', ev => {
+      const tr = ev.target.closest('tr'); if (!tr || !tr.dataset.key) return;
+      const [peny, ...rest] = decodeURIComponent(tr.dataset.key).split(' / '); const sec = rest.join(' / ');
+      const p = dash.params();
+      dash.setParams(p.section === sec && p.penyulang === peny ? {section: null} : {penyulang: peny, section: sec});
+      document.querySelectorAll('#detail-sec').forEach(f => f.scrollIntoView({block: 'start'}));
+    });
+  });
+  // click a penyulang row to filter the whole page to it
+  document.querySelectorAll('tbody[data-draw="t_penyulang"]').forEach(tb => {
+    tb.style.cursor = 'pointer';
+    tb.addEventListener('click', ev => {
+      const tr = ev.target.closest('tr'); if (!tr || !tr.dataset.key) return;
+      const v = decodeURIComponent(tr.dataset.key);
+      dash.setParams({penyulang: dash.params().penyulang === v ? null : v, section: null});
+      document.querySelectorAll('#filter').forEach(f => f.scrollIntoView({block: 'start'}));
+    });
+  });
+})();
+</script>
+
+<script>
+// SLD ULP Pandeglang (Okt): segment order per penyulang. g = [jenis, nama, cabang?, hulu, NO?, terhubung ke]
+window.btsSLD = [{"p":"MANDALAWANGI","l":"P. MANDALAWANGI","s":"GI Menes Trafo 1","g":[["RMU","KORAMIL MANDALAWANGI",0,"GI",0,""],["PMR","KADU HILEUD",0,"RMU KORAMIL",0,""],["PMR","BANGANGAH",0,"KADU HILEUD",0,""],["PMR","KP",0,"BANGANGAH",0,""],["LBS Motorize","KEBON",0,"KP",0,""],["SSO","CIKOROMOY",0,"KEBON",0,""],["LBS Motorize","MENGGER",0,"CIKOROMOY",1,"P. Kentang"],["PMR","JAMPANG",1,"BANGANGAH",0,""],["SSO","KAROYA",1,"JAMPANG",0,""],["SSO","KADU MARIA",1,"KP",0,""],["SSO","KURUNG KAMBING (KKB)",1,"KP",0,""],["GH","SPN",1,"KADU MARIA / KURUNG KAMBING",0,""],["LBS Manual","MANCIS",1,"CIKOROMOY",1,"P. Buncis"],["GH","CIMANUK",1,"CIKOROMOY",1,"P. Brokoli, P. Buncis, P. Cabe, P. Kentang"]]},{"p":"KANGKUNG","l":"P. KANGKUNG","s":"GI Saketi Trafo 2","g":[["SSO","PASAR",0,"GI",0,""],["PMR","CIANDUR BARU",0,"PASAR",0,""],["SSO","SODONG",0,"CIANDUR BARU",0,""],["SSO","CISATA",0,"SODONG",1,"P. Jiput (Wil. ULP Labuan)"],["LBS Manual","KANGCIS",1,"CIANDUR BARU",1,"P. Buncis"],["SSO","GUNUNG",1,"CIANDUR BARU",0,""],["SSO","GANJUR",1,"CIANDUR BARU",0,""],["PMR","PINTU",1,"CIANDUR BARU",0,""],["PMR","LANGENSARI",1,"SODONG",0,""],["SSO","SUKALANGU",1,"LANGENSARI",1,"P. Bawang"],["SSO","KADU RONYOK",1,"SODONG",0,""]]},{"p":"KENTANG","l":"P. KENTANG","s":"GI Saketi Trafo 2","g":[["SSO","GARAWANO",0,"GI",0,""],["PMR","CISANTRI",0,"GARAWANO",0,""],["GH","CIMANUK",0,"CISANTRI",0,"P. Brokoli, P. Buncis, P. Cabe, P. Mandalawangi (kopel NO)"],["LBS Motorize","KADU PINANG",0,"GH CIMANUK",0,""],["SSO","CIPACUNG",0,"KADU PINANG",0,""],["GH","PANDEGLANG",0,"CIPACUNG",0,"P. Brokoli, P. Cabe, P. Pandeglang (kopel NO)"],["GH","DPR",0,"GH PANDEGLANG",0,""],["PMR","CIHASEUM",0,"GH DPR",0,""],["SSO","PASIR",0,"CIHASEUM",0,""],["SSO","JUC",0,"PASIR",0,""],["SSO","CANGGOANG",0,"JUC",0,""],["GH","UGS",1,"GI",1,"P. Brokoli"],["LBS Motorize","MENGGER",1,"KADU PINANG",1,"P. Mandalawangi"],["SSO","CISOLONG",1,"KADU PINANG",1,"P. Cabe"],["PMR","KURANTEN",1,"CIPACUNG",0,""],["SSO","STADION",1,"KURANTEN",1,"P. Cabe"],["SSO","PAGERBATU",1,"KURANTEN",1,"Loop ke SSO PASIR (internal Kentang)"],["SSO","MAJA",1,"CIPACUNG",1,"P. Cabe"],["SSO","KADOMAS",1,"CIPACUNG",1,"P. Wargun / P. Pandeglang (GI Rangkas)"],["GH","SEKDA",1,"GH DPR",1,"P. Brokoli"],["SSO","JUHUT",1,"JUC",1,"P. Cabe"]]},{"p":"BUNCIS","l":"P. BUNCIS","s":"GI Saketi Trafo 1","g":[["SSO","SAKETI",0,"GI",0,""],["LBS Motorize","BADULANG",0,"SAKETI",0,""],["PMR","SALAWI",0,"BADULANG",0,""],["GH","CIMANUK",0,"SALAWI",0,"P. Brokoli, P. Kentang, P. Cabe, P. Mandalawangi (kopel NO)"],["PMR","ROCEK",0,"GH CIMANUK",0,""],["SSO","GUNUNG PUTRI (GPT)",0,"ROCEK",0,""],["LBS Manual","KANGCIS",1,"SAKETI",1,"P. Kangkung"],["LBS Manual","MANCIS",1,"SALAWI",1,"P. Mandalawangi"],["SSO","SEKONG",1,"SALAWI",1,"P. Parakan"],["PMR","KADU LIMUS",1,"ROCEK",0,""],["SSO","PAREANG",1,"KADU LIMUS",1,"P. Parakan"],["SSO","CSU",1,"GUNUNG PUTRI (GPT)",1,"P. Cabe"],["SSO","BANJAR",1,"GUNUNG PUTRI (GPT)",1,"P. Parakan"]]},{"p":"BROKOLI","l":"P. BROKOLI","s":"GI Saketi Trafo 1","g":[["GH","UGS",0,"GI",0,"P. Kentang (NO)"],["RMU","BBR",0,"GH UGS",0,""],["GH","CIMANUK",0,"RMU BBR",0,"P. Buncis, P. Kentang, P. Cabe, P. Mandalawangi (NO)"],["GH","SHOHIBUL BAROKAH (HEJO004)",0,"GH CIMANUK",0,""],["GH","RSU",0,"GH SHOHIBUL BAROKAH",0,"P. Cabe (NO)"],["RMU","SRND",0,"GH RSU",0,""],["RMU","PCKP",0,"RMU SRND",0,""],["GH","PANDEGLANG",0,"RMU PCKP",0,"P. Kentang, P. Cabe, P. Pandeglang (NO)"],["GH","DPR (DPR 1 & 2)",0,"GH PANDEGLANG",0,""],["RMU","ALP",0,"GH DPR",0,""],["GH","TSW",0,"RMU ALP",0,"P. Cabe (NO)"],["RMU","TSWB",0,"GH TSW",0,""],["GH","CADASARI",0,"RMU TSWB",1,"P. Palkia; P. Pandeglang, P. Cabe (NO)"],["GH","POLRES (PADE005)",1,"GH DPR",0,""],["GH","SEKDA (PADE002)",1,"GH DPR",0,"P. Kentang (NO)"],["GH","YONIEF 320 / AIR",1,"GH CADASARI",1,"P. Pandeglang"]]},{"p":"BAWANG","l":"P. BAWANG","s":"GI Saketi Trafo 1","g":[["SSO","BANYUMAS",0,"GI",0,""],["PMR","MARGA MUKTI",0,"BANYUMAS",0,""],["SSO","SADEWA",0,"MARGA MUKTI",0,""],["PMR","MANGGUNG JAYA",1,"BANYUMAS",1,"P. Parakan"],["PMR","BODA",1,"BANYUMAS",0,""],["PMR","SINTA",1,"MARGA MUKTI",0,""],["SSO","BENDUNGAN",1,"SINTA",0,""],["PMR","PICUNG",1,"SADEWA",0,""],["SSO","ARJUNA",1,"PICUNG",0,""],["PMR","KADU BERA",1,"ARJUNA",0,""],["SSO","CIL",1,"KADU BERA",1,"P. Selada"],["SSO","NAKULA",1,"KADU BERA",0,""],["SSO","SUKALANGU",1,"NAKULA",1,"P. Kangkung"],["PMR","PANDAWA",1,"ARJUNA",0,""]]},{"p":"CABE","l":"P. CABE","s":"GI Saketi Trafo 3","g":[["GH","CIMANUK",0,"GI",0,"P. Buncis, P. Brokoli, P. Mandalawangi (kopel NO)"],["PMR","BATU BANTAR",0,"GH CIMANUK",0,""],["PMR","CIKONENG",0,"BATU BANTAR",0,""],["SSO","PEDOMAN",0,"CIKONENG",0,""],["GH","PANDEGLANG",0,"PEDOMAN",0,"P. Kentang, P. Brokoli, P. Pandeglang (kopel NO)"],["RMU","BBNA",0,"GH PANDEGLANG",0,""],["RMU","MTG",0,"RMU BBNA",0,""],["RMU","PRA",0,"RMU MTG",0,""],["GH","TSW",0,"RMU PRA",0,"P. Brokoli (NO)"],["RMU","PEC",0,"GH TSW",0,""],["GH","CADASARI",0,"RMU PEC",0,"P. Brokoli, P. Pandeglang (NO)"],["GH","RSU",1,"CIKONENG",1,"P. Brokoli"],["PMR","SIN",1,"CIKONENG",0,""],["SSO","STADION",1,"SIN",1,"P. Kentang"],["SSO","STIA",1,"GH TSW",1,""],["SSO","JUHUT",1,"GH TSW",1,"P. Kentang"],["SSO","CISOLONG",1,"BATU BANTAR",1,"P. Kentang"],["PMR","CIPUTRI",1,"BATU BANTAR",0,""],["SSO","MAJA",1,"CIPUTRI",1,"P. Kentang"],["SSO","CSU",1,"CIPUTRI",1,"P. Buncis"],["SSO","CIWALET",1,"CIPUTRI",1,"P. Wargun / P. Pandeglang"]]},{"p":"PARAKAN","l":"P. PARAKAN","s":"GI Saketi Trafo 3","g":[["PMR","MANGGUNG JAYA",0,"GI",0,"P. Bawang"],["PMR","KONCANG",0,"MANGGUNG JAYA",0,""],["SSO","LURAH",0,"KONCANG",0,""],["PMR","MEKARJAYA",0,"LURAH",0,""],["SSO","CIREUNGIT",0,"MEKARJAYA",0,""],["SSO","CIKEPER",0,"CIREUNGIT",0,""],["SSO","BANJAR",0,"CIKEPER",1,"P. Buncis"],["SSO","SEKONG",1,"KONCANG",1,"P. Buncis"],["SSO","PAREANG",1,"LURAH",1,"P. Buncis"],["SSO","BOYOT",1,"LURAH",0,""],["Gardu","ALFD (865 kVA)",1,"BOYOT",1,"P. Mentimun"]]},{"p":"SALADA","l":"P. SELADA","s":"GI Saketi Trafo 3","g":[["SSO","CARANG DATANG",0,"GI",0,""],["PMR","YUDISTIRA",0,"CARANG DATANG",0,""],["SSO","BIMA",0,"YUDISTIRA",0,""],["SSO","DORNA",0,"BIMA",0,""],["SSO","CIL",1,"BIMA",1,"P. Bawang"],["SSO","SAGISAL",1,"BIMA",1,"P. Wortel"]]},{"p":"MENTIMUN","l":"P. MENTIMUN","s":"GI Saketi Trafo 2","g":[["Gardu","ALFD (865 kVA)",0,"GI",0,"P. Mentimun Wil. Rangkas; P. Parakan (NO)"]]},{"p":"MELINJO","l":"P. MELINJO","s":"GI Saketi Trafo 1","g":[["Gardu","JONG004 (555 kVA)",0,"GI",0,"P. Bawang (NO)"]]},{"p":"WARGUN","l":"P. WARGUN","s":"GI Rangkas Baru Trafo 1","g":[["GH","MANDALA",0,"GI",0,""],["LBS Manual","PARANG",0,"GH MANDALA",0,""],["PMR","SABI",0,"PARANG",0,""],["SSO","BEJO",0,"SABI",0,""],["SSO","CIWALET",0,"BEJO",1,"P. Cabe"],["SSO","KADUBANEN",0,"SABI",0,""],["RMU","PAMP (+ GH SOSRO SS 630)",0,"KADUBANEN",0,"P. Brokoli (NO)"],["PMR","PAGADUNGAN",0,"RMU PAMP",0,""],["SSO","PANIIS",0,"PAGADUNGAN",0,""],["PMR","SARABAYA",0,"PANIIS",1,"P. Palkia"],["LBS Manual","BATAS",1,"PARANG",1,"P. Pahlawan (ULP Rangkas)"],["GH","PANDEGLANG",1,"SABI",1,"P. Kentang, P. Cabe, P. Brokoli"],["SSO","KADOMAS",1,"BEJO",1,"P. Kentang"],["SSO","BANTARWANGI",1,"PAGADUNGAN",0,"Ujung: Wil. PLN BTU ULP Serang"],["PMR","KORONCONG",1,"PANIIS",0,""]]},{"p":"LAPRAS","l":"P. LAPRAS","s":"GI Baros Trafo 1","g":[["GH","CDAS009 (5540 kVA)",0,"GI",0,"Kopel ke P. Palkia"]]},{"p":"PALKIA","l":"P. PALKIA","s":"GI Baros Trafo 1","g":[["GH","CDAS009 (5540 kVA)",0,"GI",0,"Kopel ke P. Lapras"],["GH","CADASARI",0,"GH CDAS009",0,"P. Brokoli, P. Cabe (NO)"],["PMR","CIINJUK",0,"GH CADASARI",0,""],["SSO","KORANJI",0,"CIINJUK",0,""],["LBS Manual","GAYAM",0,"KORANJI",1,"P. Dialga (Wil. BTU ULP Serang)"],["RMU","BCL",1,"GH CADASARI",0,""],["RMU","PAMK",1,"RMU BCL",0,""],["RMU","GEN",1,"RMU PAMK",0,""],["RMU","GPP",1,"RMU GEN",0,""],["RMU","GDP",1,"RMU GPP",0,""],["RMU","PAMP",1,"RMU GDP",0,""],["GH","SOSRO (SS 630)",1,"RMU PAMP",0,"Batas dengan P. Wargun / P. Pandeglang"],["PMR","SARABAYA",1,"CIINJUK",1,"P. Wargun"],["GH","AIR",1,"KORANJI",1,"P. Brokoli"],["LBS Manual","KORANJI",1,"KORANJI",0,"Ujung: Batas Ciomas – Wil. BTU ULP Serang (NO)"]]}];
+// Section name -> comparable key: drop device words, brackets, spaces; fix known spelling variants.
+window.btsSegKey = function(s){
+  let k = String(s || '').toUpperCase().replace(/\(.*?\)/g, ' ')
+    .replace(/\b(PMR|SSO|REC|RECLOSER|LBS|MOTORIZE|MANUAL|GH|RMU|CBO|GARDU)\b/g, ' ').replace(/[^A-Z0-9]/g, '');
+  const alias = {PASIRPEUNDEUY: 'PASIRPENDEUY', PASIRPENDEY: 'PASIRPENDEUY', PASIRPEUNDEY: 'PASIRPENDEUY', SHINTA: 'SINTA',
+    BANGANGA: 'BANGANGAH', KPMANDALA: 'KP', KROYA: 'KAROYA', KERONCONG: 'KORONCONG', CANGKOANG: 'CANGGOANG', KRJ: 'KORAMILMANDALAWANGI'};
+  return alias[k] || k;
+};
+dash.calc('sld_segmen', {
+  title: 'Gangguan per segmen SLD ULP Pandeglang',
+  description: 'Jumlah event Permanen + temporer per segmen (GH/RMU/PMR/SSO/LBS) menurut urutan single line diagram ULP Pandeglang, sesuai filter tanggal, penyulang, penyebab, durasi dan auto reclose. Hanya event ULP Pandeglang (lihat window.btsPdg). Satu baris per segmen; urut 0 = PMT GI, 999 = section yang tidak ada di SLD.',
+  inputs: ['az', 'tp'],
+  fn: (az, tp) => {
+    const p = dash.params();
+    const f = r => window.btsPdg(r) && (!p.dari || (r.tanggal && r.tanggal >= p.dari)) && (!p.sampai || (r.tanggal && r.tanggal <= p.sampai)) && (!p.penyebab || (r.penyebab || 'Belum diisi') === p.penyebab) && (!p.durasi || ('durasi_menit' in r && window.btsDurasi(r.durasi_menit) === p.durasi)) && (!p.ket_ar || ('ket_ar' in r && (r.ket_ar || 'Tidak diisi') === p.ket_ar));
+    const K = window.btsSegKey, out = [];
+    window.btsSLD.filter(s => !p.penyulang || s.p === p.penyulang).forEach(s => {
+      const segs = s.g.map((g, i) => ({penyulang: s.p, label_penyulang: s.l, sumber: s.s, urut: i + 1, jenis: g[0], nama: g[1], cabang: g[2] ? 'cabang dari ' + g[3] : '', no: g[4] ? 'NO' + (g[5] ? ' ke ' + g[5] : '') : '', key: K(g[1]), all_zone: 0, temporer: 0, total: 0, raw: {}}));
+      const pmt = {penyulang: s.p, label_penyulang: s.l, sumber: s.s, urut: 0, jenis: '', nama: 'PMT GI', cabang: '', no: '', all_zone: 0, temporer: 0, total: 0, raw: {}};
+      const lain = {penyulang: s.p, label_penyulang: s.l, sumber: s.s, urut: 999, jenis: '', nama: 'Tidak ada di SLD', cabang: '', no: '', all_zone: 0, temporer: 0, total: 0, raw: {}};
+      const find = sec => {
+        if (/^PMT\s*GI/i.test(sec)) return pmt;
+        const k = K(sec); if (!k) return lain;
+        let hit = segs.find(x => x.key === k);
+        if (!hit) hit = segs.filter(x => x.key.length >= 3 && k.startsWith(x.key)).sort((a, b) => b.key.length - a.key.length)[0];
+        if (!hit && /\b(GH|CBO)\b/i.test(sec)) hit = segs.filter(x => (x.jenis === 'GH' || x.jenis === 'RMU' || x.jenis === 'Gardu') && x.key.length >= 4 && k.includes(x.key))[0];
+        return hit || lain;
+      };
+      const add = (r, kind) => { const o = find(r.section || ''); o[kind]++; o.total++; o.raw[r.section || '-'] = (o.raw[r.section || '-'] || 0) + 1; (o.logp = o.logp || {})[r.section || '-'] = r.penyulang; };
+      // section yang menurut koreksi SLD ada di penyulang lain dari yang tercatat di logsheet
+      const PINDAH = window.btsPindah;
+      const pen = r => PINDAH[K(r.section || '')] || r.penyulang;
+      az.filter(r => pen(r) === s.p && f(r)).forEach(r => add(r, 'all_zone'));
+      tp.filter(r => pen(r) === s.p && f(r) && r.dobel_all_zone !== 'YA').forEach(r => add(r, 'temporer'));
+      [pmt, ...segs, lain].forEach(o => {
+        const raw = Object.entries(o.raw).sort((a, b) => b[1] - a[1]);
+        out.push({kunci: s.p + '#' + o.urut, penyulang: o.penyulang, label_penyulang: o.label_penyulang, sumber: o.sumber, urut: o.urut, jenis: o.jenis, nama: o.nama,
+          cabang: o.cabang, no: o.no, all_zone: o.all_zone, temporer: o.temporer, total: o.total,
+          section_data: raw.map(e => e[0] + ' (' + e[1] + ')').join(', '), section_utama: raw[0] ? raw[0][0] : '', penyulang_log: raw[0] && o.logp ? o.logp[raw[0][0]] : o.penyulang});
+      });
+    });
+    return out;
+  }
+});
+</script>
+<script>
+(function(){
+  const F = window.btsUI.fmt;
+  const ramp = d3.interpolateRgbBasis(['#ffe066', '#ff922b', '#e03131']);
+  dash.draw('t_sld', tb => {
+    const d = dash.data('sld_segmen');
+    if (d.status === 'loading') return;
+    tb.replaceChildren();
+    if (d.status !== 'ok' || !d.data.length){ const tr = document.createElement('tr'); const td = document.createElement('td'); td.className = 'l'; td.textContent = d.status === 'error' ? 'Data gagal dimuat.' : 'Penyulang terpilih tidak ada di SLD ULP Pandeglang.'; tr.appendChild(td); tb.appendChild(tr); return; }
+    const groups = d3.groups(d.data, r => r.penyulang);
+    const nSeg = d3.max(groups, ([, rows]) => rows.filter(r => r.urut > 0 && r.urut < 999).length);
+    const head = document.createElement('tr');
+    ['Penyulang', 'Total', 'PMT GI'].concat(d3.range(1, nSeg + 1).map(i => 'Segmen ' + i)).concat(['Tidak ada di SLD']).forEach((t, i) => {
+      const th = document.createElement('th'); th.textContent = t; th.className = i === 0 ? 'l sticky' : 'l'; head.appendChild(th); });
+    tb.appendChild(head);
+    groups.forEach(([peny, rows]) => {
+      const tr = document.createElement('tr');
+      const segs = rows.filter(r => r.urut > 0 && r.urut < 999), pmt = rows.find(r => r.urut === 0), lain = rows.find(r => r.urut === 999);
+      const max = d3.max(rows.filter(r => r.urut < 999), r => r.total) || 0;
+      const th = document.createElement('td'); th.className = 'l sticky pen';
+      const b = document.createElement('b'); b.textContent = rows[0].label_penyulang; const s = document.createElement('div'); s.className = 'sm'; s.textContent = rows[0].sumber;
+      th.append(b, s); tr.appendChild(th);
+      const tot = document.createElement('td'); tot.className = 'num'; tot.textContent = F.int(d3.sum(rows, r => r.total)); tr.appendChild(tot);
+      const cell = (r, empty) => {
+        const td = document.createElement('td'); td.className = 'seg';
+        if (!r){ if (empty) td.className = 'seg kosong'; return td; }
+        const v = r.total;
+        if (r.urut === 999){ td.style.background = 'var(--color-border-line)'; }
+        else {
+          const t = max <= 1 ? 1 : Math.min(1, (v - 1) / (max - 1));
+          td.style.background = v === 0 ? '#2f9e44' : ramp(t);
+          td.style.color = v === 0 || t > 0.75 ? '#fff' : '#212529';
+        }
+        if (r.cabang) td.classList.add('cab');
+        const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = (r.jenis ? r.jenis.replace('LBS Motorize', 'LBS M').replace('LBS Manual', 'LBS') + ' ' : '') + r.nama + (r.no ? ' · NO' : '');
+        const n = document.createElement('div'); n.className = 'n'; n.textContent = F.int(v) + '×';
+        td.append(nm, n);
+        td.title = [(r.jenis ? r.jenis + ' ' : '') + r.nama, r.cabang, r.no, `Permanen ${r.all_zone}, temporer ${r.temporer}`, r.section_data ? 'Section di logsheet: ' + r.section_data : 'Belum ada gangguan tercatat'].filter(Boolean).join('\n');
+        if (v > 0){ td.style.cursor = 'pointer'; td.tabIndex = 0;
+          const go = () => window.btsGo(r.urut === 999 ? {penyulang: r.penyulang, section: null} : {penyulang: r.penyulang_log || r.penyulang, section: r.section_utama || null});
+          td.onclick = go; td.onkeydown = e => { if (e.key === 'Enter') go(); }; }
+        return td;
+      };
+      tr.appendChild(cell(pmt));
+      d3.range(nSeg).forEach(i => tr.appendChild(segs[i] ? cell(segs[i]) : cell(null, true)));
+      tr.appendChild(lain && lain.total ? cell(lain) : cell(null, true));
+      tb.appendChild(tr);
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
