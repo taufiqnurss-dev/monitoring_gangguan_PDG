@@ -170,7 +170,7 @@ body>.bts{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
 
   <section class="card" id="penyebab-sec">
     <h2>Penyebab gangguan (10 terbanyak)</h2>
-    <p class="hint">Kolom ANEV. "Belum diisi" = penyebab kosong di logsheet.</p>
+    <p class="hint">Kolom ANEV dari logsheet, dilengkapi spreadsheet ANEV. "Gangguan Tidak Diketahui" = penyebab tidak ada di keduanya.</p>
     <div class="legend"><span><i class="sw-az"></i>Permanen</span><span><i class="sw-tp"></i>Temporer</span></div>
     <div class="chart tall dash-skeleton" data-draw="c_penyebab" data-source="penyebab" role="img" aria-label="Grafik batang 10 penyebab gangguan terbanyak"></div>
   </section>
@@ -234,7 +234,7 @@ body>.bts{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
     <summary>Catatan data dan definisi</summary>
     <ul>
       <li>Sumber: sheet REKAP ALL ZONE dan REKAP RECLOSETEMPORER, difilter untuk UP3 BTS / area Banten Selatan. Event dari sheet REKAP ALL ZONE disebut gangguan "Permanen" di dashboard ini.</li>
-      <li>Penyebab (ANEV) diambil dari spreadsheet ANEV gangguan yang lebih tervalidasi (sheet PERMANEN, PERMANENT 2025, TEMPORER, TEMPORER 2025). Permanen dicocokkan lewat KODE APKT; temporer lewat tanggal, penyulang, section dan jam trip. Event yang tidak ditemukan di spreadsheet ANEV tetap memakai ANEV dari logsheet.</li>
+      <li>Penyebab (ANEV) diambil dari spreadsheet ANEV gangguan yang lebih tervalidasi (sheet PERMANEN, PERMANENT 2025, TEMPORER, TEMPORER 2025). Permanen dicocokkan lewat KODE APKT; temporer lewat tanggal, penyulang, section dan jam trip. Urutan: penyebab dari logsheet bila sudah diketahui; bila kosong atau tidak diketahui, dari spreadsheet ANEV; bila tidak ada di keduanya baru ditulis "Gangguan Tidak Diketahui".</li>
       <li>Dashboard ini khusus ULP Pandeglang. Event dihitung bila di logsheet tercatat ULP Pandeglang, atau section-nya ada di SLD ULP Pandeglang (Okt) walaupun tercatat ULP lain (mis. CBO KRJ dan PMR Jampang di P. Mandalawangi tercatat ULP Labuan).</li>
       <li>Section milik ULP lain selalu dikeluarkan. Malingping: PMR Pasir Pendeuy, PMR Pasir Durung, PMR Ciherang, SSO Sindang, SSO Kadumelati, SSO WUG. Rangkasbitung: SSO Santok, SSO Muara Dua, PMR Sawit, SSO Sajir, SSO Kadubana, PMR Parles. PMR Parles (ujung Parakan &amp; Melinjo) dan PMR Ciherang (ujung Selada) juga dihapus dari SLD.</li>
       <li>Koreksi SLD: SSO Nakula ada di P. Bawang; SSO Canggoang di P. Kentang; PMR Ciinjuk dan SSO Koranji di P. Palkia (pertemuan dengan P. Wargun di PMR Sarabaya, posisi open); CBO KRJ = RMU Koramil Mandalawangi.</li>
