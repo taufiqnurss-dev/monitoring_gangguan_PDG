@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="data-version" content="2026-12-08">
+<meta name="data-version" content="2026-12-09">
 <title>Monitoring Gangguan ULP Pandeglang</title>
 <style>
 :root{
@@ -36,7 +36,7 @@ body>.bts{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
 @keyframes dsk{to{background-position:-200% 0}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script src="dash-lite.js?v=2026-12-08"></script>
+<script src="dash-lite.js?v=2026-12-09"></script>
 </head>
 <body>
 <meta name="dash-one-writer">
@@ -234,6 +234,7 @@ body>.bts{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
     <summary>Catatan data dan definisi</summary>
     <ul>
       <li>Sumber: sheet REKAP ALL ZONE dan REKAP RECLOSETEMPORER, difilter untuk UP3 BTS / area Banten Selatan. Event dari sheet REKAP ALL ZONE disebut gangguan "Permanen" di dashboard ini.</li>
+      <li>Penyebab (ANEV) diambil dari spreadsheet ANEV gangguan yang lebih tervalidasi (sheet PERMANEN, PERMANENT 2025, TEMPORER, TEMPORER 2025). Permanen dicocokkan lewat KODE APKT; temporer lewat tanggal, penyulang, section dan jam trip. Event yang tidak ditemukan di spreadsheet ANEV tetap memakai ANEV dari logsheet.</li>
       <li>Dashboard ini khusus ULP Pandeglang. Event dihitung bila di logsheet tercatat ULP Pandeglang, atau section-nya ada di SLD ULP Pandeglang (Okt) walaupun tercatat ULP lain (mis. CBO KRJ dan PMR Jampang di P. Mandalawangi tercatat ULP Labuan).</li>
       <li>Section milik ULP lain selalu dikeluarkan. Malingping: PMR Pasir Pendeuy, PMR Pasir Durung, PMR Ciherang, SSO Sindang, SSO Kadumelati, SSO WUG. Rangkasbitung: SSO Santok, SSO Muara Dua, PMR Sawit, SSO Sajir, SSO Kadubana, PMR Parles. PMR Parles (ujung Parakan &amp; Melinjo) dan PMR Ciherang (ujung Selada) juga dihapus dari SLD.</li>
       <li>Koreksi SLD: SSO Nakula ada di P. Bawang; SSO Canggoang di P. Kentang; PMR Ciinjuk dan SSO Koranji di P. Palkia (pertemuan dengan P. Wargun di PMR Sarabaya, posisi open); CBO KRJ = RMU Koramil Mandalawangi.</li>
