@@ -60,7 +60,7 @@
 
   const v = document.querySelector('meta[name="data-version"]');
   const qs = v ? '?v=' + encodeURIComponent(v.content) : '';
-  Promise.all(['az', 'tp'].map(n => fetch('data/' + n + '.csv' + qs).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.text(); })
+  Promise.all(['az', 'tp', 'sldmap'].map(n => fetch('data/' + n + '.csv' + qs).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.text(); })
     .then(t => { datasets[n] = d3.csvParse(t); })))
     .then(() => { loaded = true; refresh(); })
     .catch(e => { console.error(e); failed = true; refresh(); });

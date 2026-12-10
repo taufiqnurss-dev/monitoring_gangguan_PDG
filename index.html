@@ -36,7 +36,7 @@ body>.bts{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
 @keyframes dsk{to{background-position:-200% 0}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script src="dash-lite.js?v=2026-12-10"></script>
+<script src="dash-lite.js?v=2026-12-10-sld"></script>
 </head>
 <body>
 <meta name="dash-one-writer">
@@ -211,7 +211,7 @@ body>.bts{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
     <p class="hint">Setiap event Permanen dan temporer sesuai filter, terbaru di atas. Menampilkan <b data-draw="d_shown" data-source="detail_jumlah" data-field="ditampilkan" data-row="0">—</b> dari <b data-draw="d_total" data-source="detail_jumlah" data-field="total" data-row="0">—</b> event; pilih penyulang / section untuk mempersempit. Durasi Permanen = durasi RCT, durasi temporer = RCT (menit).</p>
     <div class="tblwrap detail">
       <table data-source="detail" data-row-key="id">
-        <thead><tr><th data-field="tanggal">Tanggal</th><th data-field="jam" class="l">Jam</th><th data-field="jenis" class="l">Jenis</th><th data-field="penyulang" class="l">Penyulang</th><th data-field="section" class="l">Section</th><th data-field="proteksi" class="l">Proteksi</th><th data-field="relay" class="l">Relay</th><th data-field="durasi_menit">Durasi (mnt)</th><th data-field="status" class="l">Status / ket.</th><th data-field="penyebab" class="l">Penyebab</th><th data-field="uraian" class="l">Uraian / lokasi</th><th data-field="id" class="l">ID</th></tr></thead>
+        <thead><tr><th class="l">SLD</th><th data-field="tanggal">Tanggal</th><th data-field="jam" class="l">Jam</th><th data-field="jenis" class="l">Jenis</th><th data-field="penyulang" class="l">Penyulang</th><th data-field="section" class="l">Section</th><th data-field="proteksi" class="l">Proteksi</th><th data-field="relay" class="l">Relay</th><th data-field="durasi_menit">Durasi (mnt)</th><th data-field="status" class="l">Status / ket.</th><th data-field="penyebab" class="l">Penyebab</th><th data-field="uraian" class="l">Uraian / lokasi</th><th data-field="id" class="l">ID</th></tr></thead>
         <tbody data-draw="t_detail"></tbody>
       </table>
     </div>
@@ -516,9 +516,9 @@ dash.calc('detail', {
   fn: (az, tp) => {
     const p = dash.params(); const f = r => window.btsPdg(r) && (!p.penyulang || r.penyulang === p.penyulang) && (!p.section || r.section === p.section) && (!p.dari || (r.tanggal && r.tanggal >= p.dari)) && (!p.sampai || (r.tanggal && r.tanggal <= p.sampai)) && (!p.penyebab || (r.penyebab || 'Belum diisi') === p.penyebab) && (!p.durasi || ('durasi_menit' in r && window.btsDurasi(r.durasi_menit) === p.durasi)) && (!p.ket_ar || ('ket_ar' in r && (r.ket_ar || 'Tidak diisi') === p.ket_ar));
     const A = az.filter(f).map(r => ({id: r.id, tanggal: r.tanggal, jam: r.jam, jenis: 'Permanen', ulp: r.ulp, penyulang: r.penyulang, section: r.section, proteksi: r.proteksi, relay: r.relay,
-      durasi_menit: r.durasi_menit === '' ? null : +r.durasi_menit, status: r.ket_rc, penyebab: r.penyebab, uraian: [r.uraian, r.lokasi].filter(Boolean).join(' — ')}));
+      durasi_menit: r.durasi_menit === '' ? null : +r.durasi_menit, status: r.ket_rc, penyebab: r.penyebab, uraian: [r.uraian, r.lokasi].filter(Boolean).join(' — '), lokasi: r.lokasi, uraian_asli: r.uraian}));
     const T = tp.filter(r => f(r) && r.dobel_all_zone !== 'YA').map(r => ({id: r.id, tanggal: r.tanggal, jam: r.jam, jenis: 'Temporer', ulp: r.ulp, penyulang: r.penyulang, section: r.section, proteksi: r.proteksi, relay: r.relay,
-      durasi_menit: r.rct_menit === '' ? null : +r.rct_menit, status: [r.status, r.ket_ar].filter(Boolean).join(' / '), penyebab: r.penyebab, uraian: r.uraian}));
+      durasi_menit: r.rct_menit === '' ? null : +r.rct_menit, status: [r.status, r.ket_ar].filter(Boolean).join(' / '), penyebab: r.penyebab, uraian: r.uraian, lokasi: '', uraian_asli: r.uraian}));
     const key = r => r.tanggal ? r.tanggal + ' ' + (r.jam || '') : '0000';
     return A.concat(T).sort((a, b) => key(b).localeCompare(key(a))).slice(0, 500);
   }
@@ -646,7 +646,7 @@ dash.calc('auto_reclose', {
       const d = dash.data(id);
       if (d.status !== 'ok'){ tb.replaceChildren(); if (d.status==='error'){ const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=cols.length; td.className='l'; td.textContent='Data gagal dimuat.'; tr.appendChild(td); tb.appendChild(tr);} return; }
       tb.replaceChildren(...d.data.map(r => { const tr = document.createElement('tr'); tr.dataset.key = encodeURIComponent(String(r[key]));
-        cols.forEach(([k, f, cls]) => { const td = document.createElement('td'); td.textContent = f ? f(r[k], r) : r[k]; if (cls) td.className = typeof cls === 'function' ? cls(r) : cls; tr.appendChild(td); });
+        cols.forEach(([k, f, cls]) => { const td = document.createElement('td'); const v = f ? f(r[k], r) : r[k]; if (v instanceof Node) td.appendChild(v); else td.textContent = v; if (cls) td.className = typeof cls === 'function' ? cls(r) : cls; tr.appendChild(td); });
         return tr; }));
     });
   }
@@ -654,7 +654,7 @@ dash.calc('auto_reclose', {
   table('t_penyulang','penyulang_top','penyulang',[['penyulang'],['all_zone',F.int],['temporer',F.int],['total',F.int],['pct_temporer',v=>v+'%',r=>r.pct_temporer>=55?'hi':''],['saidi_all_zone',F.d2],['penyebab_utama',null,'l']]);
   table('t_section','section_top','kunci',[['section'],['penyulang',null,'l'],['all_zone',F.int],['temporer',F.int],['total',F.int],['penyebab_utama',null,'l'],['jumlah_penyebab_utama',F.int]]);
   one('d_shown','detail_jumlah','ditampilkan',F.int); one('d_total','detail_jumlah','total',F.int);
-  table('t_detail','detail','id',[['tanggal',v=>v||'-'],['jam',v=>v||'-','l'],['jenis',null,'l'],['penyulang',null,'l'],['section',null,'l'],['proteksi',null,'l'],['relay',v=>v||'-','l'],
+  table('t_detail','detail','id',[['id',(v,r)=>window.btsSLDBtn ? window.btsSLDBtn(r) : '','l'],['tanggal',v=>v||'-'],['jam',v=>v||'-','l'],['jenis',null,'l'],['penyulang',null,'l'],['section',null,'l'],['proteksi',null,'l'],['relay',v=>v||'-','l'],
     ['durasi_menit',v=>v==null?'-':F.d1(v)],['status',v=>v||'-','l'],['penyebab',null,'l'],['uraian',v=>v||'-','wrap'],['id',null,'l']]);
   // click a section row to filter the whole page to that penyulang + section
   document.querySelectorAll('tbody[data-draw="t_section"]').forEach(tb => {
@@ -680,6 +680,133 @@ dash.calc('auto_reclose', {
 })();
 </script>
 
+<style>
+.bts-modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.bts-modal .box{background:var(--color-panel);color:var(--color-fg);border-radius:var(--cds-radius);width:min(1280px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:var(--cds-shadow-popover);font-family:var(--font-anthropic-sans)}
+.bts-modal .hd{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--color-border-line)}
+.bts-modal .hd b{flex:1;font-size:var(--cds-font-size-body)}
+.bts-modal .hd button,.bts .sld-btn{font:inherit;font-size:var(--cds-font-size-caption);padding:3px 9px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background-color:var(--color-panel);color:var(--color-fg);cursor:pointer}
+.bts-modal .hd button:hover,.bts .sld-btn:hover{border-color:var(--color-fg-muted)}
+.bts-modal .sc{overflow:auto;flex:1;min-height:200px;background:#fff}
+.bts-modal svg{display:block}
+.bts-modal .ft{padding:10px 14px;border-top:1px solid var(--color-border-line);font-size:var(--cds-font-size-caption);line-height:1.5;max-height:30vh;overflow:auto}
+.bts-modal .ft .k{color:var(--color-fg-muted)}
+.bts-modal .ft i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+@keyframes btsPulse{0%{stroke-opacity:1}50%{stroke-opacity:.35}100%{stroke-opacity:1}}
+.bts-modal .mk{animation:btsPulse 1.4s ease-in-out infinite}
+</style>
+<script>
+// Gambar SLD ULP Pandeglang (Okt) per halaman dan posisi label peralatan / gardu (koordinat PDF, satuan pt).
+dash.calc('sld_peta', {
+  title: 'Posisi label di gambar SLD',
+  description: 'Posisi label peralatan (PMR/SSO/GH/RMU) dan kode gardu pada gambar SLD ULP Pandeglang per penyulang, dalam koordinat PDF (pt); dipakai tombol SLD di daftar detail.',
+  inputs: ['sldmap'],
+  fn: (rows) => rows
+});
+window.btsSLDMapGet = function(){
+  if (window.btsSLDMap) return window.btsSLDMap;
+  const d = dash.data('sld_peta'); if (d.status !== 'ok' || !Array.isArray(d.data)) return null;
+  const M = {};
+  d.data.forEach(r => { const e = M[r.f] = M[r.f] || {pages: {}, dev: {}, gardu: {}};
+    if (r.grp === 'page') e.pages[r.pg] = [+r.x1, +r.y1]; else e[r.grp][r.key] = [+r.pg, +r.x0, +r.y0, +r.x1, +r.y1]; });
+  return (window.btsSLDMap = M);
+};
+window.btsSLDImgUrl = {"3":"sld/sld_03.png","4":"sld/sld_04.png","5":"sld/sld_05.png","6":"sld/sld_06.png","7":"sld/sld_07.png","8":"sld/sld_08.png","9":"sld/sld_09.png","10":"sld/sld_10.png","11":"sld/sld_11.png","12":"sld/sld_12.png","13":"sld/sld_13.png","14":"sld/sld_14.png","15":"sld/sld_15.png","16":"sld/sld_16.png"};
+// Cari lokasi event di SLD: gardu dari kolom lokasi / uraian (mis. "Gardu MBB", "G. KYA"), lalu peralatan section.
+window.btsLokasi = function(r){
+  const K = window.btsSegKey, M = window.btsSLDMapGet() || {};
+  const sec = String(r.section || ''), k = K ? K(sec) : '';
+  const f = (window.btsPindah || {})[k] || r.penyulang, e = M[f];
+  if (!e) return null;
+  let s = null;
+  if (/^PMT\s*GI/i.test(sec)) { if (e.dev.PMTGI) s = {b: e.dev.PMTGI, label: 'PMT GI'}; }
+  else if (k) {
+    const ks = Object.keys(e.dev);
+    let hk = e.dev[k] ? k : ks.filter(d => d.length >= 3 && k.startsWith(d)).sort((a, b) => b.length - a.length)[0];
+    if (!hk && /\b(GH|CBO)\b/i.test(sec)) hk = ks.find(d => d.length >= 4 && k.includes(d));
+    if (hk) s = {b: e.dev[hk], label: sec};
+  }
+  const norm = v => String(v || '').toUpperCase().replace(/([A-Z])\.(?=[A-Z])/g, '$1').replace(/\b([A-Z]{2,})\s+(\d{3})\b/g, '$1$2');
+  const lok = norm(r.lokasi), txt = lok + ' | ' + norm(r.uraian_asli);
+  let g = null, mm; const re = /\b(?:GARDU|GRD|GD|GTT|GH|TRAFO|TRF|DKT|DEKAT|G)(?:\.\s*|\s+)([A-Z][A-Z0-9]{1,7})\b/g;
+  while (!g && (mm = re.exec(txt))) if (e.gardu[mm[1]]) g = mm[1];
+  if (!g) for (const t of lok.match(/\b[A-Z][A-Z0-9]{2,7}\b/g) || []) if (e.gardu[t] && !['BEBAN', 'JONG', 'A3CS'].includes(t)) { g = t; break; }
+  const gar = g ? {b: e.gardu[g], label: 'Gardu ' + g} : null;
+  const main = gar || s;
+  const pg = main ? main.b[0] : +Object.keys(e.pages)[0];
+  return {f, pg, e, main, sec: gar && s && s.b[0] === gar.b[0] ? s : null, onlySec: !gar && !!s};
+};
+window.btsSLDBtn = function(r){
+  if (window.btsSLDMapGet() && !window.btsLokasi(r)) return '-';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'sld-btn'; b.textContent = 'SLD';
+  b.setAttribute('aria-label', 'Lihat lokasi di SLD');
+  b.onclick = ev => { ev.stopPropagation(); window.btsShowSLD(r); };
+  return b;
+};
+window.btsShowSLD = function(r){
+  const L = window.btsLokasi(r); if (!L) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const [W, H] = L.e.pages[L.pg];
+  const el = (tag, at, parent) => { const n = document.createElementNS(NS, tag); Object.entries(at).forEach(([a, v]) => n.setAttribute(a, v)); if (parent) parent.appendChild(n); return n; };
+  const host = document.querySelector('.bts') || document.body;
+  document.querySelectorAll('.bts-modal').forEach(m => m.remove());
+  const ov = document.createElement('div'); ov.className = 'bts-modal'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+  const box = document.createElement('div'); box.className = 'box'; ov.appendChild(box);
+  const hd = document.createElement('div'); hd.className = 'hd';
+  const t = document.createElement('b'); t.textContent = `SLD P. ${L.f} — ${r.jenis || ''} ${r.tanggal || ''} ${r.jam || ''}`;
+  const zb = document.createElement('button'); zb.type = 'button';
+  const cb = document.createElement('button'); cb.type = 'button'; cb.textContent = 'Tutup ✕';
+  hd.append(t, zb, cb); box.appendChild(hd);
+  const sc = document.createElement('div'); sc.className = 'sc'; box.appendChild(sc);
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Single line diagram P. ' + L.f}, sc);
+  el('image', {href: (window.btsSLDImgUrl || {})[L.pg] || '', x: 0, y: 0, width: W, height: H}, svg);
+  const ring = (m, color, dash) => {
+    const [, x0, y0, x1, y1] = m.b, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rr = Math.max(x1 - x0, y1 - y0) / 2 + 9;
+    el('circle', {cx, cy, r: rr, fill: color, 'fill-opacity': .1, stroke: color, 'stroke-width': 2.2, 'stroke-dasharray': dash || 'none', class: 'mk'}, svg);
+    return {cx, cy, rr};
+  };
+  let focus = null;
+  if (L.sec) ring(L.sec, '#f08c00', '4 3');
+  if (L.main){
+    focus = ring(L.main, '#e03131');
+    // keterangan di samping lingkaran
+    const lines = [L.main.label, 'Penyebab: ' + (r.penyebab || '-')];
+    const fs = 7, pad = 3, wTxt = Math.max(...lines.map(s => s.length)) * fs * 0.56 + pad * 2, hTxt = lines.length * (fs + 2) + pad * 2;
+    let x = focus.cx + focus.rr + 6, y = focus.cy - hTxt / 2;
+    if (x + wTxt > W) x = focus.cx - focus.rr - 6 - wTxt;
+    y = Math.max(2, Math.min(H - hTxt - 2, y));
+    const g = el('g', {}, svg);
+    el('rect', {x, y, width: wTxt, height: hTxt, rx: 2, fill: '#fff', stroke: '#e03131', 'stroke-width': .8}, g);
+    lines.forEach((s, i) => { const tx = el('text', {x: x + pad, y: y + pad + fs + i * (fs + 2) - 1, 'font-size': fs, 'font-family': 'system-ui, sans-serif', fill: i ? '#212529' : '#c92a2a', 'font-weight': i ? 400 : 700}, g); tx.textContent = s; });
+  }
+  const ft = document.createElement('div'); ft.className = 'ft';
+  const add = (k, v) => { if (!v) return; const d = document.createElement('div'); const s = document.createElement('span'); s.className = 'k'; s.textContent = k + ': '; d.append(s, document.createTextNode(v)); ft.appendChild(d); };
+  const leg = document.createElement('div');
+  if (!L.main) leg.textContent = 'Section dan lokasi gardu tidak ditemukan di gambar SLD; menampilkan SLD penyulang.';
+  else {
+    const i1 = document.createElement('i'); i1.style.border = '2px solid #e03131';
+    leg.append(i1, document.createTextNode(L.onlySec ? 'Peralatan proteksi (section) yang trip — lokasi gardu tidak tercatat di logsheet. ' : 'Lokasi gangguan (gardu dari kolom lokasi / uraian). '));
+    if (L.sec){ const i2 = document.createElement('i'); i2.style.border = '2px dashed #f08c00'; leg.append(i2, document.createTextNode('Peralatan proteksi (section) yang trip.')); }
+  }
+  ft.appendChild(leg);
+  add('Penyulang / section', `${r.penyulang} / ${r.section}`); add('Penyebab', r.penyebab); add('Lokasi', r.lokasi);
+  add('Status', r.status); add('Durasi (menit)', r.durasi_menit == null ? '' : String(r.durasi_menit)); add('Uraian', r.uraian_asli);
+  box.appendChild(ft);
+  let big = !!focus;
+  const size = () => {
+    svg.setAttribute('width', big ? Math.round(W * 2.2) : '100%');
+    svg.style.width = big ? Math.round(W * 2.2) + 'px' : '100%';
+    zb.textContent = big ? 'Lihat seluruh SLD' : 'Perbesar';
+    if (big && focus) requestAnimationFrame(() => { const s = (W * 2.2) / W; sc.scrollLeft = focus.cx * s - sc.clientWidth / 2; sc.scrollTop = focus.cy * s - sc.clientHeight / 2; });
+  };
+  zb.onclick = () => { big = !big; size(); };
+  const close = () => { ov.remove(); document.removeEventListener('keydown', esc); };
+  const esc = ev => { if (ev.key === 'Escape') close(); };
+  cb.onclick = close; ov.addEventListener('click', ev => { if (ev.target === ov) close(); });
+  document.addEventListener('keydown', esc);
+  host.appendChild(ov); size(); cb.focus();
+};
+</script>
 <script>
 // SLD ULP Pandeglang (Okt): segment order per penyulang. g = [jenis, nama, cabang?, hulu, NO?, terhubung ke]
 window.btsSLD = [{"p":"MANDALAWANGI","l":"P. MANDALAWANGI","s":"GI Menes Trafo 1","g":[["RMU","KORAMIL MANDALAWANGI",0,"GI",0,""],["PMR","KADU HILEUD",0,"RMU KORAMIL",0,""],["PMR","BANGANGAH",0,"KADU HILEUD",0,""],["PMR","KP",0,"BANGANGAH",0,""],["LBS Motorize","KEBON",0,"KP",0,""],["SSO","CIKOROMOY",0,"KEBON",0,""],["LBS Motorize","MENGGER",0,"CIKOROMOY",1,"P. Kentang"],["PMR","JAMPANG",1,"BANGANGAH",0,""],["SSO","KAROYA",1,"JAMPANG",0,""],["SSO","KADU MARIA",1,"KP",0,""],["SSO","KURUNG KAMBING (KKB)",1,"KP",0,""],["GH","SPN",1,"KADU MARIA / KURUNG KAMBING",0,""],["LBS Manual","MANCIS",1,"CIKOROMOY",1,"P. Buncis"],["GH","CIMANUK",1,"CIKOROMOY",1,"P. Brokoli, P. Buncis, P. Cabe, P. Kentang"]]},{"p":"KANGKUNG","l":"P. KANGKUNG","s":"GI Saketi Trafo 2","g":[["SSO","PASAR",0,"GI",0,""],["PMR","CIANDUR BARU",0,"PASAR",0,""],["SSO","SODONG",0,"CIANDUR BARU",0,""],["SSO","CISATA",0,"SODONG",1,"P. Jiput (Wil. ULP Labuan)"],["LBS Manual","KANGCIS",1,"CIANDUR BARU",1,"P. Buncis"],["SSO","GUNUNG",1,"CIANDUR BARU",0,""],["SSO","GANJUR",1,"CIANDUR BARU",0,""],["PMR","PINTU",1,"CIANDUR BARU",0,""],["PMR","LANGENSARI",1,"SODONG",0,""],["SSO","SUKALANGU",1,"LANGENSARI",1,"P. Bawang"],["SSO","KADU RONYOK",1,"SODONG",0,""]]},{"p":"KENTANG","l":"P. KENTANG","s":"GI Saketi Trafo 2","g":[["SSO","GARAWANO",0,"GI",0,""],["PMR","CISANTRI",0,"GARAWANO",0,""],["GH","CIMANUK",0,"CISANTRI",0,"P. Brokoli, P. Buncis, P. Cabe, P. Mandalawangi (kopel NO)"],["LBS Motorize","KADU PINANG",0,"GH CIMANUK",0,""],["SSO","CIPACUNG",0,"KADU PINANG",0,""],["GH","PANDEGLANG",0,"CIPACUNG",0,"P. Brokoli, P. Cabe, P. Pandeglang (kopel NO)"],["GH","DPR",0,"GH PANDEGLANG",0,""],["PMR","CIHASEUM",0,"GH DPR",0,""],["SSO","PASIR",0,"CIHASEUM",0,""],["SSO","JUC",0,"PASIR",0,""],["SSO","CANGGOANG",0,"JUC",0,""],["GH","UGS",1,"GI",1,"P. Brokoli"],["LBS Motorize","MENGGER",1,"KADU PINANG",1,"P. Mandalawangi"],["SSO","CISOLONG",1,"KADU PINANG",1,"P. Cabe"],["PMR","KURANTEN",1,"CIPACUNG",0,""],["SSO","STADION",1,"KURANTEN",1,"P. Cabe"],["SSO","PAGERBATU",1,"KURANTEN",1,"Loop ke SSO PASIR (internal Kentang)"],["SSO","MAJA",1,"CIPACUNG",1,"P. Cabe"],["SSO","KADOMAS",1,"CIPACUNG",1,"P. Wargun / P. Pandeglang (GI Rangkas)"],["GH","SEKDA",1,"GH DPR",1,"P. Brokoli"],["SSO","JUHUT",1,"JUC",1,"P. Cabe"]]},{"p":"BUNCIS","l":"P. BUNCIS","s":"GI Saketi Trafo 1","g":[["SSO","SAKETI",0,"GI",0,""],["LBS Motorize","BADULANG",0,"SAKETI",0,""],["PMR","SALAWI",0,"BADULANG",0,""],["GH","CIMANUK",0,"SALAWI",0,"P. Brokoli, P. Kentang, P. Cabe, P. Mandalawangi (kopel NO)"],["PMR","ROCEK",0,"GH CIMANUK",0,""],["SSO","GUNUNG PUTRI (GPT)",0,"ROCEK",0,""],["LBS Manual","KANGCIS",1,"SAKETI",1,"P. Kangkung"],["LBS Manual","MANCIS",1,"SALAWI",1,"P. Mandalawangi"],["SSO","SEKONG",1,"SALAWI",1,"P. Parakan"],["PMR","KADU LIMUS",1,"ROCEK",0,""],["SSO","PAREANG",1,"KADU LIMUS",1,"P. Parakan"],["SSO","CSU",1,"GUNUNG PUTRI (GPT)",1,"P. Cabe"],["SSO","BANJAR",1,"GUNUNG PUTRI (GPT)",1,"P. Parakan"]]},{"p":"BROKOLI","l":"P. BROKOLI","s":"GI Saketi Trafo 1","g":[["GH","UGS",0,"GI",0,"P. Kentang (NO)"],["RMU","BBR",0,"GH UGS",0,""],["GH","CIMANUK",0,"RMU BBR",0,"P. Buncis, P. Kentang, P. Cabe, P. Mandalawangi (NO)"],["GH","SHOHIBUL BAROKAH (HEJO004)",0,"GH CIMANUK",0,""],["GH","RSU",0,"GH SHOHIBUL BAROKAH",0,"P. Cabe (NO)"],["RMU","SRND",0,"GH RSU",0,""],["RMU","PCKP",0,"RMU SRND",0,""],["GH","PANDEGLANG",0,"RMU PCKP",0,"P. Kentang, P. Cabe, P. Pandeglang (NO)"],["GH","DPR (DPR 1 & 2)",0,"GH PANDEGLANG",0,""],["RMU","ALP",0,"GH DPR",0,""],["GH","TSW",0,"RMU ALP",0,"P. Cabe (NO)"],["RMU","TSWB",0,"GH TSW",0,""],["GH","CADASARI",0,"RMU TSWB",1,"P. Palkia; P. Pandeglang, P. Cabe (NO)"],["GH","POLRES (PADE005)",1,"GH DPR",0,""],["GH","SEKDA (PADE002)",1,"GH DPR",0,"P. Kentang (NO)"],["GH","YONIEF 320 / AIR",1,"GH CADASARI",1,"P. Pandeglang"]]},{"p":"BAWANG","l":"P. BAWANG","s":"GI Saketi Trafo 1","g":[["SSO","BANYUMAS",0,"GI",0,""],["PMR","MARGA MUKTI",0,"BANYUMAS",0,""],["SSO","SADEWA",0,"MARGA MUKTI",0,""],["PMR","MANGGUNG JAYA",1,"BANYUMAS",1,"P. Parakan"],["PMR","BODA",1,"BANYUMAS",0,""],["PMR","SINTA",1,"MARGA MUKTI",0,""],["SSO","BENDUNGAN",1,"SINTA",0,""],["PMR","PICUNG",1,"SADEWA",0,""],["SSO","ARJUNA",1,"PICUNG",0,""],["PMR","KADU BERA",1,"ARJUNA",0,""],["SSO","CIL",1,"KADU BERA",1,"P. Selada"],["SSO","NAKULA",1,"KADU BERA",0,""],["SSO","SUKALANGU",1,"NAKULA",1,"P. Kangkung"],["PMR","PANDAWA",1,"ARJUNA",0,""]]},{"p":"CABE","l":"P. CABE","s":"GI Saketi Trafo 3","g":[["GH","CIMANUK",0,"GI",0,"P. Buncis, P. Brokoli, P. Mandalawangi (kopel NO)"],["PMR","BATU BANTAR",0,"GH CIMANUK",0,""],["PMR","CIKONENG",0,"BATU BANTAR",0,""],["SSO","PEDOMAN",0,"CIKONENG",0,""],["GH","PANDEGLANG",0,"PEDOMAN",0,"P. Kentang, P. Brokoli, P. Pandeglang (kopel NO)"],["RMU","BBNA",0,"GH PANDEGLANG",0,""],["RMU","MTG",0,"RMU BBNA",0,""],["RMU","PRA",0,"RMU MTG",0,""],["GH","TSW",0,"RMU PRA",0,"P. Brokoli (NO)"],["RMU","PEC",0,"GH TSW",0,""],["GH","CADASARI",0,"RMU PEC",0,"P. Brokoli, P. Pandeglang (NO)"],["GH","RSU",1,"CIKONENG",1,"P. Brokoli"],["PMR","SIN",1,"CIKONENG",0,""],["SSO","STADION",1,"SIN",1,"P. Kentang"],["SSO","STIA",1,"GH TSW",1,""],["SSO","JUHUT",1,"GH TSW",1,"P. Kentang"],["SSO","CISOLONG",1,"BATU BANTAR",1,"P. Kentang"],["PMR","CIPUTRI",1,"BATU BANTAR",0,""],["SSO","MAJA",1,"CIPUTRI",1,"P. Kentang"],["SSO","CSU",1,"CIPUTRI",1,"P. Buncis"],["SSO","CIWALET",1,"CIPUTRI",1,"P. Wargun / P. Pandeglang"]]},{"p":"PARAKAN","l":"P. PARAKAN","s":"GI Saketi Trafo 3","g":[["PMR","MANGGUNG JAYA",0,"GI",0,"P. Bawang"],["PMR","KONCANG",0,"MANGGUNG JAYA",0,""],["SSO","LURAH",0,"KONCANG",0,""],["PMR","MEKARJAYA",0,"LURAH",0,""],["SSO","CIREUNGIT",0,"MEKARJAYA",0,""],["SSO","CIKEPER",0,"CIREUNGIT",0,""],["SSO","BANJAR",0,"CIKEPER",1,"P. Buncis"],["SSO","SEKONG",1,"KONCANG",1,"P. Buncis"],["SSO","PAREANG",1,"LURAH",1,"P. Buncis"],["SSO","BOYOT",1,"LURAH",0,""],["Gardu","ALFD (865 kVA)",1,"BOYOT",1,"P. Mentimun"]]},{"p":"SALADA","l":"P. SELADA","s":"GI Saketi Trafo 3","g":[["SSO","CARANG DATANG",0,"GI",0,""],["PMR","YUDISTIRA",0,"CARANG DATANG",0,""],["SSO","BIMA",0,"YUDISTIRA",0,""],["SSO","DORNA",0,"BIMA",0,""],["SSO","CIL",1,"BIMA",1,"P. Bawang"],["SSO","SAGISAL",1,"BIMA",1,"P. Wortel"]]},{"p":"MENTIMUN","l":"P. MENTIMUN","s":"GI Saketi Trafo 2","g":[["Gardu","ALFD (865 kVA)",0,"GI",0,"P. Mentimun Wil. Rangkas; P. Parakan (NO)"]]},{"p":"MELINJO","l":"P. MELINJO","s":"GI Saketi Trafo 1","g":[["Gardu","JONG004 (555 kVA)",0,"GI",0,"P. Bawang (NO)"]]},{"p":"WARGUN","l":"P. WARGUN","s":"GI Rangkas Baru Trafo 1","g":[["GH","MANDALA",0,"GI",0,""],["LBS Manual","PARANG",0,"GH MANDALA",0,""],["PMR","SABI",0,"PARANG",0,""],["SSO","BEJO",0,"SABI",0,""],["SSO","CIWALET",0,"BEJO",1,"P. Cabe"],["SSO","KADUBANEN",0,"SABI",0,""],["RMU","PAMP (+ GH SOSRO SS 630)",0,"KADUBANEN",0,"P. Brokoli (NO)"],["PMR","PAGADUNGAN",0,"RMU PAMP",0,""],["SSO","PANIIS",0,"PAGADUNGAN",0,""],["PMR","SARABAYA",0,"PANIIS",1,"P. Palkia"],["LBS Manual","BATAS",1,"PARANG",1,"P. Pahlawan (ULP Rangkas)"],["GH","PANDEGLANG",1,"SABI",1,"P. Kentang, P. Cabe, P. Brokoli"],["SSO","KADOMAS",1,"BEJO",1,"P. Kentang"],["SSO","BANTARWANGI",1,"PAGADUNGAN",0,"Ujung: Wil. PLN BTU ULP Serang"],["PMR","KORONCONG",1,"PANIIS",0,""]]},{"p":"LAPRAS","l":"P. LAPRAS","s":"GI Baros Trafo 1","g":[["GH","CDAS009 (5540 kVA)",0,"GI",0,"Kopel ke P. Palkia"]]},{"p":"PALKIA","l":"P. PALKIA","s":"GI Baros Trafo 1","g":[["GH","CDAS009 (5540 kVA)",0,"GI",0,"Kopel ke P. Lapras"],["GH","CADASARI",0,"GH CDAS009",0,"P. Brokoli, P. Cabe (NO)"],["PMR","CIINJUK",0,"GH CADASARI",0,""],["SSO","KORANJI",0,"CIINJUK",0,""],["LBS Manual","GAYAM",0,"KORANJI",1,"P. Dialga (Wil. BTU ULP Serang)"],["RMU","BCL",1,"GH CADASARI",0,""],["RMU","PAMK",1,"RMU BCL",0,""],["RMU","GEN",1,"RMU PAMK",0,""],["RMU","GPP",1,"RMU GEN",0,""],["RMU","GDP",1,"RMU GPP",0,""],["RMU","PAMP",1,"RMU GDP",0,""],["GH","SOSRO (SS 630)",1,"RMU PAMP",0,"Batas dengan P. Wargun / P. Pandeglang"],["PMR","SARABAYA",1,"CIINJUK",1,"P. Wargun"],["GH","AIR",1,"KORANJI",1,"P. Brokoli"],["LBS Manual","KORANJI",1,"KORANJI",0,"Ujung: Batas Ciomas – Wil. BTU ULP Serang (NO)"]]}];
