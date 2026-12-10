@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="data-version" content="2026-12-10">
+<meta name="data-version" content="2026-12-10-sld4">
 <title>Monitoring Gangguan ULP Pandeglang</title>
 <style>
 :root{
@@ -36,7 +36,7 @@ body>.bts{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
 @keyframes dsk{to{background-position:-200% 0}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script src="dash-lite.js?v=2026-12-10-sld"></script>
+<script src="dash-lite.js?v=2026-12-10-sld4"></script>
 </head>
 <body>
 <meta name="dash-one-writer">
@@ -703,21 +703,33 @@ dash.calc('sld_peta', {
   inputs: ['sldmap'],
   fn: (rows) => rows
 });
+window.btsSLDImgUrl = {"3":"sld/sld_03.png","4":"sld/sld_04.png","5":"sld/sld_05.png","6":"sld/sld_06.png","7":"sld/sld_07.png","8":"sld/sld_08.png","9":"sld/sld_09.png","10":"sld/sld_10.png","11":"sld/sld_11.png","12":"sld/sld_12.png","13":"sld/sld_13.png","14":"sld/sld_14.png","15":"sld/sld_15.png","16":"sld/sld_16.png"};
+window.btsSLDImgUrl = {"3":"sld/sld_03.png","4":"sld/sld_04.png","5":"sld/sld_05.png","6":"sld/sld_06.png","7":"sld/sld_07.png","8":"sld/sld_08.png","9":"sld/sld_09.png","10":"sld/sld_10.png","11":"sld/sld_11.png","12":"sld/sld_12.png","13":"sld/sld_13.png","14":"sld/sld_14.png","15":"sld/sld_15.png","16":"sld/sld_16.png"};
+window.btsSLDImgUrl = {"3":"sld/sld_03.png","4":"sld/sld_04.png","5":"sld/sld_05.png","6":"sld/sld_06.png","7":"sld/sld_07.png","8":"sld/sld_08.png","9":"sld/sld_09.png","10":"sld/sld_10.png","11":"sld/sld_11.png","12":"sld/sld_12.png","13":"sld/sld_13.png","14":"sld/sld_14.png","15":"sld/sld_15.png","16":"sld/sld_16.png"};
 window.btsSLDMapGet = function(){
   if (window.btsSLDMap) return window.btsSLDMap;
   const d = dash.data('sld_peta'); if (d.status !== 'ok' || !Array.isArray(d.data)) return null;
-  const M = {};
-  d.data.forEach(r => { const e = M[r.f] = M[r.f] || {pages: {}, dev: {}, gardu: {}};
-    if (r.grp === 'page') e.pages[r.pg] = [+r.x1, +r.y1]; else e[r.grp][r.key] = [+r.pg, +r.x0, +r.y0, +r.x1, +r.y1]; });
+  const M = {}, W = {};
+  d.data.forEach(r => {
+    const b = [+r.pg, +r.x0, +r.y0, +r.x1, +r.y1];
+    if (r.grp === 'w') { (W[r.key] = W[r.key] || []).push(b); return; }
+    const e = M[r.f] = M[r.f] || {pages: {}, dev: {}, gardu: {}};
+    if (r.grp === 'page') e.pages[r.pg] = [+r.x1, +r.y1]; else e[r.grp][r.key] = b;
+  });
+  Object.defineProperty(M, '_w', {value: W});
+  // ukuran halaman untuk semua halaman (titik bisa ada di lembar penyulang lain)
+  const P = {}; Object.values(M).forEach(e => Object.assign(P, e.pages)); Object.defineProperty(M, '_p', {value: P});
   return (window.btsSLDMap = M);
 };
-window.btsSLDImgUrl = {"3":"sld/sld_03.png","4":"sld/sld_04.png","5":"sld/sld_05.png","6":"sld/sld_06.png","7":"sld/sld_07.png","8":"sld/sld_08.png","9":"sld/sld_09.png","10":"sld/sld_10.png","11":"sld/sld_11.png","12":"sld/sld_12.png","13":"sld/sld_13.png","14":"sld/sld_14.png","15":"sld/sld_15.png","16":"sld/sld_16.png"};
-// Cari lokasi event di SLD: gardu dari kolom lokasi / uraian (mis. "Gardu MBB", "G. KYA"), lalu peralatan section.
+// Titik gangguan diambil dari uraian / lokasi: gardu ("G ACSB", "Gardu KORO 004"), lalu FCO/CO ("CO Jaring KARAG"),
+// lalu peralatan yang disebut (SSO/PMR/GH ...). Bila tidak ada, yang ditandai = section (peralatan proteksi yang trip).
 window.btsLokasi = function(r){
-  const K = window.btsSegKey, M = window.btsSLDMapGet() || {};
+  const K = window.btsSegKey, M = window.btsSLDMapGet() || {}, W = M._w || {};
   const sec = String(r.section || ''), k = K ? K(sec) : '';
   const f = (window.btsPindah || {})[k] || r.penyulang, e = M[f];
   if (!e) return null;
+  const own = Object.keys(e.pages).map(Number);
+  // section (peralatan yang trip)
   let s = null;
   if (/^PMT\s*GI/i.test(sec)) { if (e.dev.PMTGI) s = {b: e.dev.PMTGI, label: 'PMT GI'}; }
   else if (k) {
@@ -726,15 +738,63 @@ window.btsLokasi = function(r){
     if (!hk && /\b(GH|CBO)\b/i.test(sec)) hk = ks.find(d => d.length >= 4 && k.includes(d));
     if (hk) s = {b: e.dev[hk], label: sec};
   }
-  const norm = v => String(v || '').toUpperCase().replace(/([A-Z])\.(?=[A-Z])/g, '$1').replace(/\b([A-Z]{2,})\s+(\d{3})\b/g, '$1$2');
-  const lok = norm(r.lokasi), txt = lok + ' | ' + norm(r.uraian_asli);
-  let g = null, mm; const re = /\b(?:GARDU|GRD|GD|GTT|GH|TRAFO|TRF|DKT|DEKAT|G)(?:\.\s*|\s+)([A-Z][A-Z0-9]{1,7})\b/g;
-  while (!g && (mm = re.exec(txt))) if (e.gardu[mm[1]]) g = mm[1];
-  if (!g) for (const t of lok.match(/\b[A-Z][A-Z0-9]{2,7}\b/g) || []) if (e.gardu[t] && !['BEBAN', 'JONG', 'A3CS'].includes(t)) { g = t; break; }
-  const gar = g ? {b: e.gardu[g], label: 'Gardu ' + g} : null;
-  const main = gar || s;
-  const pg = main ? main.b[0] : +Object.keys(e.pages)[0];
-  return {f, pg, e, main, sec: gar && s && s.b[0] === gar.b[0] ? s : null, onlySec: !gar && !!s};
+  // cari label di gambar: halaman penyulang dulu, lalu halaman lain
+  const pick = hits => hits && hits.length ? (hits.find(b => own.includes(b[0])) || hits[0]) : null;
+  const lev1 = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0;
+    while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false;
+      if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+    return d + (a.length - i) + (b.length - j) <= 1; };
+  const cari = (key, ownOnly) => {
+    if (!key || key.length < 2 || /^\d+$/.test(key)) return null;
+    const pad = key.replace(/^([A-Z]+)(\d{1,2})$/, (m, a, n) => a + n.padStart(3, '0'));
+    for (const kk of pad !== key ? [key, pad] : [key]) {
+      if (e.gardu[kk]) return e.gardu[kk];
+      const hits = (W[kk] || []).filter(b => !ownOnly || own.includes(b[0]));
+      if (hits.length) return pick(hits);
+    }
+    if (ownOnly && key.length >= 4) {
+      const onOwn = Object.keys(W).filter(w => W[w].some(x => own.includes(x[0])));
+      const pre = onOwn.filter(w => w.startsWith(key) && /^\d+$/.test(w.slice(key.length))).sort();
+      if (pre.length) return pick(W[pre[0]].filter(b => own.includes(b[0])));
+      const fz = onOwn.filter(w => w.length >= 4 && lev1(w, key));
+      if (fz.length === 1) return pick(W[fz[0]].filter(b => own.includes(b[0])));
+    }
+    return null;
+  };
+  const STOP = new Set('PUTUS FASA FASE FHASA PHASA PHASE PASHA DEKAT ARAH DI KE DAN YANG SUTM TIANG GAWANG SEBELUM SETELAH SESUDAH AKIBAT JARING JARRING J R S T RS ST RT RST ADA TIDAK BELUM DIKETAHUI INVESTIGASI PROSES TERBAKAR JEBOL TRIP RECLOSE BERBARENGAN BERSAMAAN DENGAN NEMPEL MENEMPEL KABEL NAIK TURUN PENDATANGAN PENGELUARAN OUT IN KP SEGMEN SEGMENT ARESTER ARRESTER JUMPER BUSHING TRAFO DIBAWAH NO G'.split(' ').concat(Object.keys(M)));   // nama penyulang juga bukan titik
+  const UMUM = new Set('PASIR AFTAK GUNUNG KADU KP JAR TIANG SUKA BATU CI'.split(' '));   // hanya dipakai bila digabung kata berikutnya
+  const T = (String(r.uraian_asli || '') + ' | ' + String(r.lokasi || '')).toUpperCase()
+    .replace(/\bG\.\s*/g, 'G ').replace(/([A-Z])\.([A-Z])/g, '$1$2').replace(/[^A-Z0-9|]+/g, ' ');
+  const pola = [
+    ['Gardu', /\b(?:GARDU|GRD|GD|GTT|G)\s+([A-Z][A-Z0-9]*)(?:\s+(\d{2,3}|[A-Z][A-Z0-9]*))?/g],
+    ['FCO', /\b(?:FCO|CO|FUSE)\s+(?:(?:JARR?ING|J|ARAH|DI)\s+)?([A-Z][A-Z0-9]*)(?:\s+([A-Z][A-Z0-9]*))?/g],
+    ['', /\b(SSO|PMR|REC|LBS|GH|RMU|CBO)\s+([A-Z][A-Z0-9]*)(?:\s+([A-Z][A-Z0-9]*))?/g]
+  ];
+  let loc = null;
+  for (const ownOnly of [true, false]) {
+    for (const [jenis, re] of pola) {
+      re.lastIndex = 0; let m;
+      while (!loc && (m = re.exec(T))) {
+        const alat = jenis || m[1], a = jenis ? m[1] : m[2], b = jenis ? m[2] : m[3];
+        if (!a || STOP.has(a)) continue;
+        const okB = b && !STOP.has(b);
+        const cand = [[okB ? a + b : null, a + ' ' + b], [UMUM.has(a) ? null : a, a]];
+        if (ownOnly && jenis !== 'Gardu' && okB && !UMUM.has(b) && !/^\d+$/.test(b)) cand.push([b, b]);
+        for (const [key, nama] of cand) {
+          if (!key) continue;
+          const hit = cari(key, ownOnly);
+          if (hit) { loc = {b: hit, label: (alat === 'Gardu' ? 'Gardu ' : alat + ' ') + nama}; break; }
+        }
+      }
+      if (loc) break;
+    }
+    if (loc) break;
+  }
+  const main = loc || s;
+  const pg = main ? main.b[0] : own[0];
+  const P = M._p || e.pages;
+  const pf = own.includes(pg) ? f : (Object.keys(M).find(n => +Object.keys(M[n].pages)[0] === pg) || Object.keys(M).find(n => M[n].pages[pg]));
+  return {f, pf, pg, e, size: P[pg] || e.pages[own[0]], main, sec: loc && s && s.b[0] === loc.b[0] ? s : null, onlySec: !loc && !!s};
 };
 window.btsSLDBtn = function(r){
   if (window.btsSLDMapGet() && !window.btsLokasi(r)) return '-';
@@ -746,14 +806,14 @@ window.btsSLDBtn = function(r){
 window.btsShowSLD = function(r){
   const L = window.btsLokasi(r); if (!L) return;
   const NS = 'http://www.w3.org/2000/svg';
-  const [W, H] = L.e.pages[L.pg];
+  const [W, H] = L.size;
   const el = (tag, at, parent) => { const n = document.createElementNS(NS, tag); Object.entries(at).forEach(([a, v]) => n.setAttribute(a, v)); if (parent) parent.appendChild(n); return n; };
   const host = document.querySelector('.bts') || document.body;
   document.querySelectorAll('.bts-modal').forEach(m => m.remove());
   const ov = document.createElement('div'); ov.className = 'bts-modal'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
   const box = document.createElement('div'); box.className = 'box'; ov.appendChild(box);
   const hd = document.createElement('div'); hd.className = 'hd';
-  const t = document.createElement('b'); t.textContent = `SLD P. ${L.f} — ${r.jenis || ''} ${r.tanggal || ''} ${r.jam || ''}`;
+  const t = document.createElement('b'); t.textContent = `SLD P. ${L.pf || L.f} — ${r.jenis || ''} ${r.tanggal || ''} ${r.jam || ''}` + (L.pf && L.pf !== L.f ? ` (event P. ${L.f})` : '');
   const zb = document.createElement('button'); zb.type = 'button';
   const cb = document.createElement('button'); cb.type = 'button'; cb.textContent = 'Tutup ✕';
   hd.append(t, zb, cb); box.appendChild(hd);
@@ -782,13 +842,14 @@ window.btsShowSLD = function(r){
   const ft = document.createElement('div'); ft.className = 'ft';
   const add = (k, v) => { if (!v) return; const d = document.createElement('div'); const s = document.createElement('span'); s.className = 'k'; s.textContent = k + ': '; d.append(s, document.createTextNode(v)); ft.appendChild(d); };
   const leg = document.createElement('div');
-  if (!L.main) leg.textContent = 'Section dan lokasi gardu tidak ditemukan di gambar SLD; menampilkan SLD penyulang.';
+  if (!L.main) leg.textContent = 'Titik gangguan dan section tidak ditemukan di gambar SLD; menampilkan SLD penyulang.';
   else {
     const i1 = document.createElement('i'); i1.style.border = '2px solid #e03131';
-    leg.append(i1, document.createTextNode(L.onlySec ? 'Peralatan proteksi (section) yang trip — lokasi gardu tidak tercatat di logsheet. ' : 'Lokasi gangguan (gardu dari kolom lokasi / uraian). '));
+    leg.append(i1, document.createTextNode(L.onlySec ? 'Peralatan proteksi (section) yang trip — titik gangguan tidak disebut di uraian, atau namanya tidak ada di gambar SLD. ' : 'Titik gangguan menurut uraian / lokasi di logsheet. '));
     if (L.sec){ const i2 = document.createElement('i'); i2.style.border = '2px dashed #f08c00'; leg.append(i2, document.createTextNode('Peralatan proteksi (section) yang trip.')); }
   }
   ft.appendChild(leg);
+  if (L.pf && L.pf !== L.f){ const n = document.createElement('div'); n.style.color = '#c92a2a'; n.textContent = `Titik di uraian ada di lembar SLD P. ${L.pf}, bukan lembar P. ${L.f} — kemungkinan jaringan sedang dimanuver, atau kode gardu di logsheet / SLD perlu dicek.`; ft.appendChild(n); }
   add('Penyulang / section', `${r.penyulang} / ${r.section}`); add('Penyebab', r.penyebab); add('Lokasi', r.lokasi);
   add('Status', r.status); add('Durasi (menit)', r.durasi_menit == null ? '' : String(r.durasi_menit)); add('Uraian', r.uraian_asli);
   box.appendChild(ft);
