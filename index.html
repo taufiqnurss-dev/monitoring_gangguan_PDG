@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="data-version" content="2026-12-09">
+<meta name="data-version" content="2026-12-10">
 <title>Monitoring Gangguan ULP Pandeglang</title>
 <style>
 :root{
@@ -36,7 +36,7 @@ body>.bts{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
 @keyframes dsk{to{background-position:-200% 0}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script src="dash-lite.js?v=2026-12-09"></script>
+<script src="dash-lite.js?v=2026-12-10"></script>
 </head>
 <body>
 <meta name="dash-one-writer">
@@ -114,16 +114,16 @@ body>.bts{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
 <div class="bts" id="top">
   <header id="judul">
     <h1>Monitoring Gangguan ULP Pandeglang</h1>
-    <p class="sub">Gangguan Permanen dan temporer (reclose) • ULP Pandeglang, UP3 Banten Selatan • data 1 Jan 2025 – 8 Des 2026 dari logsheet DCC UP2D Banten</p>
+    <p class="sub">Gangguan Permanen dan temporer (reclose) • ULP Pandeglang, UP3 Banten Selatan • data 1 Jan 2025 – 7 Des 2026 dari logsheet DCC UP2D Banten</p>
     <p class="lead" id="ringkasan">Pada periode terpilih tercatat <b data-draw="s_total" data-source="kpi" data-field="total" data-row="0" class="dash-skeleton">—</b> gangguan: <b data-draw="s_az" data-source="kpi" data-field="all_zone" data-row="0" class="dash-skeleton">—</b> Permanen dan <b data-draw="s_tp" data-source="kpi" data-field="temporer" data-row="0" class="dash-skeleton">—</b> temporer. Penyulang terbanyak <b data-draw="s_peny" data-source="penyulang_top" data-field="penyulang" data-row="0" class="dash-skeleton">—</b>, dan penyebab utama <b data-draw="s_cause" data-source="penyebab" data-field="penyebab" data-row="0" class="dash-skeleton">—</b>.</p>
   </header>
 
   <div class="filters" id="filter">
     <label>Dari tanggal
-      <input type="date" class="dash-select bts-date" id="f-dari" min="2025-01-01" max="2026-12-31" aria-label="Dari tanggal">
+      <input type="date" class="dash-select bts-date" id="f-dari" min="2025-01-01" aria-label="Dari tanggal">
     </label>
     <label>Sampai tanggal
-      <input type="date" class="dash-select bts-date" id="f-sampai" min="2025-01-01" max="2026-12-31" aria-label="Sampai tanggal">
+      <input type="date" class="dash-select bts-date" id="f-sampai" min="2025-01-01" aria-label="Sampai tanggal">
     </label>
     <div class="btn-row">
       <button type="button" class="bts-btn" id="b-bulan-ini">1 Jan s.d. kemarin</button>
@@ -412,7 +412,7 @@ dash.calc('per_tahun', {
   inputs: ['az', 'tp'],
   fn: (az, tp) => {
     const p = dash.params(); const fu = r => window.btsPdg(r) && (!p.penyulang || r.penyulang === p.penyulang) && (!p.section || r.section === p.section);
-    return ['2025', '2026'].map(y => {
+    return [...new Set(az.concat(tp).map(r => r.tahun).filter(Boolean))].sort().map(y => {
       const A = az.filter(r => fu(r) && r.tahun === y), T = tp.filter(r => fu(r) && r.tahun === y && r.dobel_all_zone !== 'YA');
       const sum = (rows, k) => rows.reduce((s, r) => s + (+r[k] || 0), 0);
       return {tahun: y, all_zone: A.length, permanen_kurang_5_menit: A.filter(r => r.durasi_menit !== '' && +r.durasi_menit < 5).length, temporer: T.length, total: A.length + T.length,
@@ -590,7 +590,7 @@ dash.calc('auto_reclose', {
     i.addEventListener('blur', showDates);
   }));
   document.querySelectorAll('#b-bulan-ini').forEach(b => b.addEventListener('click', () => { dash.setParams(window.btsDefaultDates()); setTimeout(showDates); }));
-  document.querySelectorAll('#b-semua-tgl').forEach(b => b.addEventListener('click', () => { dash.setParams({dari: '2025-01-01', sampai: '2026-12-31'}); setTimeout(showDates); }));
+  document.querySelectorAll('#b-semua-tgl').forEach(b => b.addEventListener('click', () => { dash.setParams({dari: '2025-01-01', sampai: new Date().getFullYear() + '-12-31'}); setTimeout(showDates); }));
   dash.onData(showDates);
   dash.draw('f_peny', sel => {
     const d = dash.data('penyulang_list');
